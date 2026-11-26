@@ -48,6 +48,29 @@ button{font-family:inherit;cursor:pointer;border:none;background:none;color:inhe
 .tegel.symbool{font-weight:900;font-family:Arial,Helvetica,sans-serif}
 .tegel.ster{font-size:clamp(40px,8vmin,90px);letter-spacing:-4px;color:#FFD43B;background:var(--donker)}
 .tegel.ster.basis{outline:10px solid #FFD43B;outline-offset:-2px}
+.tegel,.kaartje{position:relative}
+.tegel>svg{width:58%;height:58%}
+.zeg{position:absolute;right:8px;top:8px;width:clamp(36px,5.5vmin,52px);height:clamp(36px,5.5vmin,52px);border-radius:50%;
+  background:rgba(255,255,255,.92);display:grid;place-items:center;box-shadow:0 2px 0 rgba(0,0,0,.15)}
+.zeg svg{width:62%;height:62%}
+.kaartje .zeg{background:#F4F1EA}
+.huis svg{width:64%;height:64%}
+.wie .av svg{width:calc(var(--tap)*.7);height:calc(var(--tap)*.7);display:block}
+.prints .pr svg{width:calc(var(--tap)*.45);height:calc(var(--tap)*.45);display:block}
+.avatar .gezicht svg{width:clamp(120px,26vmin,260px);height:clamp(120px,26vmin,260px);display:block}
+.dieren button svg{width:38px;height:38px}
+.knop svg{width:58%;height:58%}
+.knop.ja{background:var(--groen)}
+.knop[disabled]{opacity:.35}
+.knop{position:relative}
+.x2{position:absolute;right:10px;bottom:6px;color:#fff;font-size:clamp(20px,3.5vmin,32px);font-weight:900}
+.groot-ic svg{width:clamp(160px,30vmin,300px);height:clamp(160px,30vmin,300px)}
+.klein-ic svg{width:clamp(70px,12vmin,120px);height:clamp(70px,12vmin,120px)}
+.pop{animation:pop .5s ease-out}
+.vinkrond{width:clamp(180px,32vmin,300px);aspect-ratio:1;border-radius:50%;background:var(--groen);display:grid;place-items:center}
+.vinkrond svg{width:62%;height:62%}
+.maan svg{width:70%;height:70%}
+.slot svg:not(.ring){width:58%;height:58%}
 
 /* K1 */
 .avatar{display:flex;flex-direction:column;align-items:center;gap:8px;background:var(--kaart);border-radius:40px;
@@ -56,7 +79,7 @@ button{font-family:inherit;cursor:pointer;border:none;background:none;color:inhe
 .avatar .naam{font-size:clamp(28px,5vmin,52px);font-weight:900}
 .slot{position:fixed;right:18px;bottom:18px;width:64px;height:64px;border-radius:50%;font-size:30px;
   display:grid;place-items:center;background:var(--kaart);box-shadow:0 3px 0 var(--lijn);opacity:.75;touch-action:none}
-.slot svg{position:absolute;inset:-4px;width:72px;height:72px;transform:rotate(-90deg)}
+.slot svg.ring{position:absolute;inset:-4px;width:72px;height:72px;transform:rotate(-90deg)}
 .slot circle{fill:none;stroke:var(--blauw);stroke-width:6;stroke-dasharray:201;stroke-dashoffset:201}
 .slot.vast circle{transition:stroke-dashoffset 3s linear;stroke-dashoffset:0}
 
@@ -140,17 +163,18 @@ button{font-family:inherit;cursor:pointer;border:none;background:none;color:inhe
    ========================================================= */
 
 const MAX_PRINTS = 5;
-const DIEREN = ['🦊','🐻','🐼','🦁','🐸','🐯','🐰','🐨'];
 const OPSLAG = 'schermvrij.poc.v1';
+const EMOJI_NAAR_ = {'🦊':'vos','🐻':'beer','🐼':'panda','🦁':'leeuw','🐸':'kikker','🐯':'tijger','🐰':'konijn','🐨':'koala'};
 
 /* ---------------- opslag ---------------- */
 let S;
 try { S = JSON.parse(localStorage.getItem(OPSLAG)); } catch(e) { S = null; }
 if (!S || !S.kids) S = {
   setup:false,
-  kids:[{id:'k1',name:'',avatar:'🦊',age:5,level:1},{id:'k2',name:'',avatar:'🐻',age:6,level:2}],
+  kids:[{id:'k1',name:'',avatar:'vos',age:5,level:1},{id:'k2',name:'',avatar:'beer',age:6,level:2}],
   prints:{}, last:{}
 };
+S.kids.forEach(k => { if (EMOJI_NAAR_[k.avatar]) k.avatar = EMOJI_NAAR_[k.avatar]; });
 function bewaar(){ try { localStorage.setItem(OPSLAG, JSON.stringify(S)); } catch(e) {} }
 const vandaag = () => new Date().toLocaleDateString('sv');
 function geprint(kid){ return (S.prints[vandaag()]||{})[kid.id]||0; }
@@ -161,8 +185,11 @@ function telPrint(kid){
   S.prints[d] = S.prints[d]||{}; S.prints[d][kid.id] = geprint(kid)+1; bewaar();
 }
 const niveauVoorLeeftijd = a => a<=5?1 : a===6?2 : a===7?3 : a===8?4 : 5;
-const MATEN = [[5,6],[6,8],[8,10],[10,13],[12,16],[15,20]];          // doolhof: kolommen × rijen
-const doolhofVoorLeeftijd = a => a<=4?1 : a===5?2 : a===6?3 : a===7?4 : a===8?5 : 6;
+const MATEN = [[5,6],[6,8],[8,10],[10,13],[12,16],[15,20],[18,24],[22,29]];   // vierkant: kolommen × rijen
+const RINGEN = [4,5,6,8,10,12,14,16];                                             // rond: aantal ringen
+const RIJEN = [6,8,10,12,14,16,19,22];                                             // driehoek: aantal rijen
+const doolhofVoorLeeftijd = a => a<=4?1 : a===5?2 : a===6?3 : a===7?4 : a===8?5 : a===9?6 : 7;
+const binnen = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
 const doolhofNiveau = k => k.maze || doolhofVoorLeeftijd(k.age);
 
 /* ---------------- hulpjes ---------------- */
@@ -274,6 +301,61 @@ cadeau:`<path d="M50,30 Q30,8 26,24 Q24,32 50,30 Z"/><path d="M50,30 Q70,8 74,24
 <rect x="16" y="44" width="68" height="48"/><rect x="12" y="30" width="76" height="14"/>
 <rect x="44" y="30" width="12" height="62"/>`
 };
+/* ---- extra figuren (ronde 2) ---- */
+Object.assign(F, {
+hond:`<path d="M74,62 Q90,50 86,38 Q81,44 71,56 Z"/><ellipse cx="70" cy="88" rx="11" ry="7"/><ellipse cx="58" cy="68" rx="22" ry="18"/>
+<rect x="36" y="70" width="9" height="24" rx="4"/><rect x="49" y="72" width="9" height="22" rx="4"/>
+<circle cx="34" cy="40" r="17"/><path d="M26,28 Q12,34 16,58 Q25,56 30,36 Z"/>
+<ellipse cx="21" cy="48" rx="10" ry="7"/><ellipse cx="13" cy="46" rx="3.2" ry="2.5" ${Z}/><circle cx="35" cy="36" r="2.4" ${Z}/>
+<path d="M16,53 Q21,57 26,53 M38,55 Q46,62 52,54" fill="none"/><circle cx="45" cy="61" r="3"/>`,
+konijn:`<circle cx="73" cy="84" r="6"/><ellipse cx="40" cy="20" rx="7" ry="18"/><ellipse cx="60" cy="20" rx="7" ry="18"/>
+<ellipse cx="40" cy="21" rx="3" ry="11" fill="none"/><ellipse cx="60" cy="21" rx="3" ry="11" fill="none"/>
+<ellipse cx="50" cy="74" rx="22" ry="20"/><ellipse cx="50" cy="78" rx="12" ry="12"/><ellipse cx="38" cy="93" rx="9" ry="4"/><ellipse cx="62" cy="93" rx="9" ry="4"/>
+<circle cx="50" cy="44" r="16"/><circle cx="44" cy="42" r="2.2" ${Z}/><circle cx="56" cy="42" r="2.2" ${Z}/><path d="M48,48 L52,48 L50,51 Z" ${Z}/>
+<path d="M50,51 Q47,55 44,53 M50,51 Q53,55 56,53 M40,49 L30,47 M40,52 L30,54 M60,49 L70,47 M60,52 L70,54" fill="none"/>`,
+eend:`<path d="M78,64 L95,52 L88,70 Z"/><ellipse cx="54" cy="70" rx="30" ry="16"/><path d="M46,66 Q62,56 78,66 Q62,77 46,66 Z"/>
+<circle cx="30" cy="42" r="14"/><path d="M17,43 L3,47 L17,51 Z"/><circle cx="27" cy="38" r="2.2" ${Z}/>`,
+slak:`<path d="M6,88 Q10,76 22,76 L74,76 Q90,76 93,88 Z"/><circle cx="56" cy="54" r="24"/>
+<path d="M56,50 A4,4 0 1,1 52,54 A8,8 0 1,1 60,46 A12,12 0 1,1 44,54 A16,16 0 1,1 64,38" fill="none"/>
+<path d="M14,60 L8,44 M22,60 L22,42" fill="none"/><circle cx="8" cy="42" r="2.6"/><circle cx="22" cy="40" r="2.6"/>
+<circle cx="18" cy="67" r="10"/><circle cx="16" cy="65" r="1.8" ${Z}/><path d="M12,71 Q16,74 20,71" fill="none"/>`,
+krab:`<path d="M30,64 L14,58 L8,66 M30,70 L12,72 L8,82 M70,64 L86,58 L92,66 M70,70 L88,72 L92,82 M34,56 L22,42 M66,56 L78,42" fill="none"/>
+<path d="M22,42 Q8,36 13,22 Q19,29 24,27 Q22,18 31,20 Q33,33 22,42 Z"/><path d="M78,42 Q92,36 87,22 Q81,29 76,27 Q78,18 69,20 Q67,33 78,42 Z"/>
+<path d="M44,54 L42,42 M56,54 L58,42" fill="none"/><ellipse cx="50" cy="66" rx="24" ry="16"/>
+<circle cx="42" cy="39" r="4.5"/><circle cx="58" cy="39" r="4.5"/><circle cx="42" cy="39" r="1.8" ${Z}/><circle cx="58" cy="39" r="1.8" ${Z}/>
+<path d="M43,70 Q50,76 57,70" fill="none"/>`,
+pinguin:`<ellipse cx="40" cy="94" rx="9" ry="3.5"/><ellipse cx="60" cy="94" rx="9" ry="3.5"/>
+<path d="M27,44 Q10,64 21,82 Q29,68 30,50 Z"/><path d="M73,44 Q90,64 79,82 Q71,68 70,50 Z"/>
+<ellipse cx="50" cy="56" rx="25" ry="38"/><ellipse cx="50" cy="64" rx="16" ry="27"/>
+<circle cx="42" cy="32" r="3.5"/><circle cx="58" cy="32" r="3.5"/><circle cx="42" cy="32" r="1.6" ${Z}/><circle cx="58" cy="32" r="1.6" ${Z}/>
+<path d="M45,39 L55,39 L50,46 Z"/>`,
+bij:`<path d="M79,56 L93,60 L79,64 Z"/><ellipse cx="40" cy="30" rx="11" ry="16" transform="rotate(-20 40 30)"/><ellipse cx="60" cy="30" rx="11" ry="16" transform="rotate(20 60 30)"/>
+<ellipse cx="52" cy="60" rx="28" ry="21"/><path d="M42,41 Q36,60 42,79 M54,39 Q48,60 54,81 M66,42 Q60,60 66,78" fill="none"/>
+<path d="M18,48 Q12,36 8,36 M25,47 Q25,35 31,33" fill="none"/><circle cx="8" cy="36" r="2.4"/><circle cx="31" cy="33" r="2.4"/>
+<circle cx="22" cy="58" r="12"/><circle cx="18" cy="55" r="2.2" ${Z}/><path d="M14,62 Q18,65 22,62" fill="none"/>`,
+auto:`<circle cx="26" cy="74" r="11"/><circle cx="76" cy="74" r="11"/>
+<path d="M6,72 L6,58 Q8,52 20,50 L32,50 L42,34 L68,34 L80,50 L90,52 Q96,54 96,64 L96,72 Z"/>
+<path d="M45,38 L54,38 L54,50 L37,50 Z"/><path d="M58,38 L66,38 L75,50 L58,50 Z"/><path d="M56,52 L56,70 M60,57 L65,57" fill="none"/>
+<rect x="88" y="56" width="6" height="5" rx="2"/><circle cx="38" cy="61" r="6"/>
+<circle cx="26" cy="74" r="11"/><circle cx="26" cy="74" r="4"/><circle cx="76" cy="74" r="11"/><circle cx="76" cy="74" r="4"/>`,
+trein:`<circle cx="31" cy="10" r="5"/><circle cx="41" cy="5" r="4"/><path d="M20,42 L18,24 L32,24 L30,42 Z"/><rect x="16" y="20" width="18" height="5" rx="2"/>
+<rect x="12" y="42" width="46" height="30" rx="4"/><rect x="6" y="52" width="8" height="20" rx="2"/>
+<rect x="56" y="24" width="34" height="48" rx="3"/><rect x="52" y="18" width="42" height="8" rx="2"/><rect x="64" y="32" width="18" height="14" rx="2"/>
+<rect x="8" y="70" width="86" height="6" rx="2"/>
+<circle cx="24" cy="80" r="9"/><circle cx="24" cy="80" r="3"/><circle cx="46" cy="80" r="9"/><circle cx="46" cy="80" r="3"/><circle cx="77" cy="78" r="11"/><circle cx="77" cy="78" r="4"/>
+<rect x="22" y="78" width="26" height="4" rx="2"/>`,
+vliegtuig:`<path d="M12,52 L6,26 L20,26 L32,50 Z"/><path d="M48,50 L62,30 L70,30 L62,50 Z"/>
+<path d="M8,53 Q10,44 24,44 L80,44 Q96,46 96,54 Q96,62 80,62 L24,62 Q10,62 8,53 Z"/>
+<circle cx="36" cy="52" r="3"/><circle cx="46" cy="52" r="3"/><circle cx="56" cy="52" r="3"/><circle cx="66" cy="52" r="3"/>
+<path d="M82,46 Q90,48 92,53 L84,53 Z"/><path d="M46,58 L66,82 L76,82 L64,58 Z"/><path d="M14,57 L4,65 L17,62 Z"/>`,
+ijsje:`<path d="M30,50 L50,96 L70,50 Z"/><path d="M35.2,62 L59.6,74 M64.8,62 L40.4,74 M40.4,74 L54.4,86 M59.6,74 L45.6,86" fill="none"/>
+<path d="M28,50 Q30,40 40,42 Q44,34 50,40 Q56,34 62,42 Q72,40 72,50 Q66,56 60,52 Q54,58 48,52 Q40,58 34,52 Q30,54 28,50 Z"/>
+<circle cx="50" cy="27" r="15"/><path d="M52,12 Q56,4 62,3" fill="none"/><circle cx="52" cy="10" r="5"/>
+<path d="M42,22 L44,25 M54,20 L57,22 M47,32 L50,33 M58,30 L60,33" fill="none"/>`,
+draak:`<path d="M50,46 Q30,30 34,6 Q42,16 50,14 Q50,24 60,24 Q58,34 66,40 Z"/><path d="M38,14 Q44,30 52,40 M50,18 Q54,30 58,36" fill="none"/><path d="M8,72 L0,64 L3,78 Z"/>` + F.dino
+});
+DOEL.eiland = `<path d="M8,88 Q50,66 92,88 Z"/><path d="M50,78 Q46,50 54,30" fill="none"/>
+<path d="M54,30 Q40,20 26,30 Q40,26 54,30 Z M54,30 Q66,16 82,24 Q68,24 54,30 Z M54,30 Q48,14 36,12 Q48,20 54,30 Z"/>`;
 const THEMAS = [
   {id:'dino', scene:'land', doel:'huis'},
   {id:'raket', scene:'ruimte', doel:'planeet', zweeft:true},
@@ -283,10 +365,22 @@ const THEMAS = [
   {id:'robot', scene:'ruimte', doel:'planeet'},
   {id:'kasteel', scene:'land', doel:'schatkist'},
   {id:'vlinder', scene:'land', doel:'huis', zweeft:true},
-  {id:'boot', scene:'zee', doel:'schatkist'},
+  {id:'boot', scene:'zee', doel:'eiland'},
   {id:'uil', scene:'nacht', doel:'huis'},
   {id:'schildpad', scene:'water', doel:'schatkist', zweeft:true},
-  {id:'taart', scene:'feest', doel:'cadeau'}
+  {id:'taart', scene:'feest', doel:'cadeau'},
+  {id:'hond', scene:'land', doel:'huis'},
+  {id:'konijn', scene:'land', doel:'huis'},
+  {id:'eend', scene:'zee', doel:'eiland'},
+  {id:'slak', scene:'land', doel:'huis'},
+  {id:'krab', scene:'water', doel:'schatkist'},
+  {id:'pinguin', scene:'winter', doel:'huis'},
+  {id:'bij', scene:'land', doel:'huis', zweeft:true},
+  {id:'auto', scene:'straat', doel:'huis'},
+  {id:'trein', scene:'straat', doel:'huis'},
+  {id:'vliegtuig', scene:'lucht', doel:'eiland', zweeft:true},
+  {id:'ijsje', scene:'feest', doel:'cadeau'},
+  {id:'draak', scene:'nacht', doel:'schatkist'}
 ];
 const thema = id => THEMAS.find(t => t.id === id);
 
@@ -318,6 +412,8 @@ const D = {
   boom:(x,y,s)=>`<rect x="${x-3*s}" y="${y-18*s}" width="${6*s}" height="${18*s}"/><circle cx="${x}" cy="${y-28*s}" r="${13*s}"/><circle cx="${x-5*s}" cy="${y-30*s}" r="${2*s}"/><circle cx="${x+5*s}" cy="${y-24*s}" r="${2*s}"/>`,
   ballon:(x,y,s)=>`<path d="M${x},${y+12*s} Q${x+3*s},${y+20*s} ${x-1*s},${y+28*s}" fill="none"/><ellipse cx="${x}" cy="${y}" rx="${8*s}" ry="${10*s}"/><path d="M${x-1.5*s},${y+10*s} L${x+1.5*s},${y+10*s} L${x},${y+12.5*s} Z"/>`,
   cadeautje:(x,y,s)=>`<rect x="${x-8*s}" y="${y-12*s}" width="${16*s}" height="${12*s}"/><rect x="${x-9.5*s}" y="${y-16*s}" width="${19*s}" height="${4*s}"/><path d="M${x},${y-16*s} L${x},${y}" fill="none"/>`,
+  sneeuw:(x,y,r)=>{ let d=''; for(let i=0;i<3;i++){ const a=i*Math.PI/3; d+=`M${(x-Math.cos(a)*r).toFixed(1)},${(y-Math.sin(a)*r).toFixed(1)} L${(x+Math.cos(a)*r).toFixed(1)},${(y+Math.sin(a)*r).toFixed(1)} `; } return `<path d="${d}" fill="none"/>`; },
+  den:(x,y,s)=>`<rect x="${x-2.5*s}" y="${y-7*s}" width="${5*s}" height="${7*s}"/><path d="M${x},${y-34*s} L${x-10*s},${y-18*s} L${x+10*s},${y-18*s} Z"/><path d="M${x},${y-26*s} L${x-13*s},${y-7*s} L${x+13*s},${y-7*s} Z"/>`,
   schelp:(x,y,s)=>`<path d="M${x-8*s},${y} Q${x-9*s},${y-12*s} ${x},${y-13*s} Q${x+9*s},${y-12*s} ${x+8*s},${y} Z"/><path d="M${x},${y} L${x},${y-12*s} M${x},${y} L${x-5*s},${y-10*s} M${x},${y} L${x+5*s},${y-10*s}" fill="none"/>`
 };
 function golf(y, amp, van, tot, stap){ let d=`M${van},${y}`; for(let x=van;x<tot;x+=stap) d+=` q${stap/2},${-amp} ${stap},0`; return d; }
@@ -361,6 +457,15 @@ function scene(naam, n){
     neem(lucht, n+1).forEach(([x,y])=> a += D.ster(x,y,kies([3,4,5])));
     a += `<path d="M5,232 Q40,226 95,233 Q140,239 185,231 L185,240 Q140,248 95,242 Q40,235 5,241 Z"/>`;
     neem(grond, Math.ceil(n/2)).forEach(([x,y])=> v += D.ster(x,y+4,3));
+  } else if (naam==='winter'){
+    neem(lucht, n+2).forEach(([x,y])=> a += D.sneeuw(x,y,kies([3,4,5])));
+    a += `<path d="M5,236 Q45,222 95,234 Q140,244 185,228" fill="none"/>`;
+    neem(grond, Math.ceil(n/2)+1).forEach(([x,y])=> v += Math.random()<.6 ? D.den(x,y,kies([.8,1,1.2])) : D.sneeuw(x,y-6,3));
+  } else if (naam==='lucht'){
+    if (Math.random()<.7) { a += D.zon(160,40,11); vrij(lucht, 130, 185, 15, 60); }
+    neem(lucht, n+1).forEach(([x,y])=> a += Math.random()<.7 ? D.wolk(x,y,kies([.9,1.1,1.3])) : D.vogel(x,y,1.4));
+    a += `<path d="M5,250 Q40,232 80,248 Q120,236 150,246 Q170,238 185,244" fill="none"/>`;
+    neem(grond, Math.ceil(n/2)).forEach(([x,y])=> a += D.wolk(x,y-14,.8));
   } else if (naam==='feest'){
     let b='M5,18'; for(let x=5;x<185;x+=18) b+=` Q${x+9},30 ${x+18},18`;
     a += `<path d="${b}" fill="none"/>`;
@@ -380,64 +485,127 @@ const blad = (inhoud, clip) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox=
 const rand = `<rect x="3" y="3" width="184" height="271" rx="6" fill="none" stroke="#000" stroke-width="0.8"/>`;
 const naamTekst = kid => kid.name ? `<text x="10" y="13" font-size="6" fill="#000">${esc(kid.name)}</text>` : '';
 
-function kleurplaat(themaId, kid){
-  const t = thema(themaId);
-  const n = kid.age<=5 ? R(3,4) : kid.age===6 ? R(4,5) : R(6,7);   // meer details bij ouder kind
-  const lw = kid.age<=6 ? 1.5 : 1.1;                                // dikke lijnen voor jonge kinderen
-  const w = R(108,128), sp = Math.random()<.5;
+function kleurplaat(themaId, kid, ster){
+  const t = thema(themaId), dd = (ster||2) - 2;                     // ★ = groter en eenvoudiger, ★★★ = meer details
+  const n = binnen((kid.age<=5 ? R(3,4) : kid.age===6 ? R(4,5) : R(6,7)) + dd*3, 1, 10);
+  const lw = dd<0 ? 1.9 : dd>0 ? 1.0 : (kid.age<=6 ? 1.5 : 1.1);
+  const w = dd<0 ? R(126,140) : dd>0 ? R(98,112) : R(108,128), sp = Math.random()<.5;
   const x = 95 - w/2, y = t.zweeft ? 158 - w*.5 : 233 - w*.95;
   const [a, v] = scene(t.scene, n);
   const g = s => `<g fill="#fff" stroke="#000" stroke-width="${lw}" stroke-linejoin="round" stroke-linecap="round">${s}</g>`;
   return blad(naamTekst(kid) + g(a) + figuur(F[t.id], x, y, w, lw, sp) + g(v), true).replace('</svg>', rand + '</svg>');
 }
 
-function doolhof(themaId, kid, niveau){
-  const t = thema(themaId);
-  const [cols, rows] = MATEN[Math.max(1,Math.min(6,niveau))-1];
-  // recursive backtracker (iteratief) → altijd precies één oplossing
-  const oost = Array.from({length:rows},()=>Array(cols).fill(true));
-  const zuid = Array.from({length:rows},()=>Array(cols).fill(true));
-  const gezien = Array.from({length:rows},()=>Array(cols).fill(false));
-  const stapel = [[0,0]]; gezien[0][0] = true;
-  while (stapel.length){
-    const [r,c] = stapel[stapel.length-1];
-    const buren = [[r-1,c],[r+1,c],[r,c-1],[r,c+1]].filter(([y,x])=>y>=0&&x>=0&&y<rows&&x<cols&&!gezien[y][x]);
-    if (!buren.length){ stapel.pop(); continue; }
-    const [y,x] = kies(buren);
-    if (y===r) oost[r][Math.min(c,x)] = false; else zuid[Math.min(r,y)][c] = false;
-    gezien[y][x] = true; stapel.push([y,x]);
+/* ---------- doolhof: vierkant, rond, driehoek (graaf + groeiende boom) ---------- */
+const VORMEN = [{id:'vierkant', titel:'Vierkant doolhof'},{id:'rond', titel:'Rond doolhof'},{id:'driehoek', titel:'Driehoek doolhof'}];
+function maakGraaf(vorm, niv){
+  const cells = [], edges = [];
+  const L = (a,b,x1,y1,x2,y2) => edges.push({a,b,g:['l',x1,y1,x2,y2]}) - 1;
+  const G = {cells, edges, entry:null, exit:null, startCel:0, eindCel:0, inPt:null, uitPt:null, maat:5};
+  if (vorm==='rond'){
+    const Rn = RINGEN[niv-1], cx = 95, cy = 148, r0 = 11, w = (80-r0)/Rn;
+    const n = [1], id0 = [0]; let tot = 1;
+    for (let k=1;k<=Rn;k++){
+      const rin = r0+(k-1)*w; let nk = k===1 ? 6 : n[k-1];
+      if (k>1 && 2*Math.PI*rin/n[k-1] > 2.1*w) nk = n[k-1]*2;
+      n.push(nk); id0.push(tot); tot += nk;
+    }
+    const th0 = -Math.PI/2 - Math.PI/n[Rn];
+    const P = (r,a) => [cx+r*Math.cos(a), cy+r*Math.sin(a)];
+    cells.push([cx,cy]);
+    for (let k=1;k<=Rn;k++){
+      const rin = r0+(k-1)*w, rout = rin+w;
+      for (let j=0;j<n[k];j++){
+        const a0 = th0 + j*2*Math.PI/n[k], a1 = a0 + 2*Math.PI/n[k], id = id0[k]+j;
+        cells.push(P(rin+w/2, (a0+a1)/2));
+        const [x1,y1] = P(rin,a0), [x2,y2] = P(rout,a0);
+        L(id, id0[k] + (j-1+n[k])%n[k], x1,y1,x2,y2);
+        const binnen_ = k===1 ? 0 : (n[k]===n[k-1] ? id0[k-1]+j : id0[k-1]+Math.floor(j/2));
+        edges.push({a:id, b:binnen_, g:['a',cx,cy,rin,a0,a1]});
+        if (k===Rn){
+          const e = edges.push({a:id, b:-1, g:['a',cx,cy,rout,a0,a1]}) - 1;
+          if (j===0){ G.entry = e; G.startCel = id; G.inPt = P(rout, (a0+a1)/2); }
+        }
+      }
+    }
+    Object.assign(G, {eindCel:0, uitPt:[cx,cy], maat:w, rond:{cx,cy,r0,rout:r0+Rn*w}});
+  } else if (vorm==='driehoek'){
+    const N = RIJEN[niv-1], s = Math.min(172/N, 168/(N*.866)), h = s*.866, cx = 95, topY = 58 + (168 - N*h)/2;
+    const id = (i,j) => i*i + j;
+    for (let i=0;i<N;i++) for (let j=0;j<=2*i;j++){
+      const k = Math.floor(j/2), y0 = topY + i*h, y1 = y0 + h, xl = cx - i*s/2 + k*s, me = id(i,j);
+      if (j%2===0){
+        const T=[xl,y0], BL=[xl-s/2,y1], BR=[xl+s/2,y1];
+        cells.push([xl, y0 + h*2/3]);
+        if (j>0) L(me, id(i,j-1), ...T, ...BL); else { const e = L(me,-1,...T,...BL); if (i===0){ G.entry = e; G.inPt = [xl-s/4, y0+h/2]; } }
+        if (j<2*i) L(me, id(i,j+1), ...T, ...BR); else L(me,-1,...T,...BR);
+        if (i<N-1) L(me, id(i+1,j+1), ...BL, ...BR);
+        else { const e = L(me,-1,...BL,...BR); if (j===2*i){ G.exit = e; G.eindCel = me; G.uitPt = [xl, y1]; } }
+      } else cells.push([xl + s/2, y0 + h/3]);
+    }
+    G.maat = s*.55;
+  } else {
+    const [cols, rows] = MATEN[niv-1], W = 168, H = 176, top = 52, cel = Math.min(W/cols, H/rows);
+    const ox = 95 - cols*cel/2, oy = top + (H - rows*cel)/2, id = (r,c) => r*cols + c;
+    for (let r=0;r<rows;r++) for (let c=0;c<cols;c++){
+      const x0 = ox+c*cel, y0 = oy+r*cel, x1 = x0+cel, y1 = y0+cel, me = id(r,c);
+      cells.push([x0+cel/2, y0+cel/2]);
+      L(me, c<cols-1 ? id(r,c+1) : -1, x1,y0,x1,y1);
+      const eb = L(me, r<rows-1 ? id(r+1,c) : -1, x0,y1,x1,y1);
+      if (r===rows-1 && c===cols-1) G.exit = eb;
+      if (c===0) L(me,-1,x0,y0,x0,y1);
+      if (r===0){ const e = L(me,-1,x0,y0,x1,y0); if (c===0) G.entry = e; }
+    }
+    Object.assign(G, {eindCel:id(rows-1,cols-1), inPt:[ox+cel/2, oy], uitPt:[ox+(cols-.5)*cel, oy+rows*cel], maat:cel});
   }
-  // oplossing (BFS) voor het ouderblad
-  const vorige = {}, rij = [[0,0]]; vorige['0,0'] = null;
-  while (rij.length){
-    const [r,c] = rij.shift(); if (r===rows-1 && c===cols-1) break;
-    const stappen = [];
-    if (c<cols-1 && !oost[r][c]) stappen.push([r,c+1]);
-    if (c>0 && !oost[r][c-1]) stappen.push([r,c-1]);
-    if (r<rows-1 && !zuid[r][c]) stappen.push([r+1,c]);
-    if (r>0 && !zuid[r-1][c]) stappen.push([r-1,c]);
-    for (const s of stappen){ const k=s.join(','); if(!(k in vorige)){ vorige[k]=[r,c]; rij.push(s); } }
+  return G;
+}
+function doolhof(themaId, kid, niv, vorm){
+  const t = thema(themaId); vorm = vorm || 'vierkant'; niv = binnen(niv, 1, 8);
+  const G = maakGraaf(vorm, niv), N = G.cells.length;
+  const adj = Array.from({length:N}, () => []);
+  G.edges.forEach((e,i) => { if (e.b>=0){ adj[e.a].push([e.b,i]); adj[e.b].push([e.a,i]); } });
+  // groeiende boom: niveau 1-3 lange gangen; hoger = meer zijpaden en doodlopende gangen
+  const open = new Set(), gezien = new Uint8Array(N), actief = [G.startCel], kans = niv<=3 ? 0 : niv<=5 ? .3 : .5;
+  gezien[G.startCel] = 1;
+  while (actief.length){
+    const idx = Math.random()<kans ? Math.floor(Math.random()*actief.length) : actief.length-1, c = actief[idx];
+    const buren = adj[c].filter(([n]) => !gezien[n]);
+    if (!buren.length){ actief.splice(idx,1); continue; }
+    const [n, ei] = kies(buren); open.add(ei); gezien[n] = 1; actief.push(n);
   }
-  const pad = []; for (let p=[rows-1,cols-1]; p; p=vorige[p.join(',')]) pad.unshift(p);
-
-  const W=160, H=172, top=52;
-  const cel = Math.min(W/cols, H/rows);
-  const ox = 95 - cols*cel/2, oy = top + (H - rows*cel)/2;
-  const X = c => (ox + c*cel).toFixed(2), Y = r => (oy + r*cel).toFixed(2);
-  let d = `M${X(1)},${Y(0)} L${X(cols)},${Y(0)} L${X(cols)},${Y(rows)} M${X(cols-1)},${Y(rows)} L${X(0)},${Y(rows)} L${X(0)},${Y(0)}`;
-  for (let r=0;r<rows;r++) for (let c=0;c<cols;c++){
-    if (c<cols-1 && oost[r][c]) d += ` M${X(c+1)},${Y(r)} L${X(c+1)},${Y(r+1)}`;
-    if (r<rows-1 && zuid[r][c]) d += ` M${X(c)},${Y(r+1)} L${X(c+1)},${Y(r+1)}`;
+  const vorige = new Int32Array(N).fill(-2), rij = [G.startCel]; vorige[G.startCel] = -1;
+  while (rij.length){ const c = rij.shift(); if (c===G.eindCel) break; for (const [n,ei] of adj[c]) if (open.has(ei) && vorige[n]===-2){ vorige[n] = c; rij.push(n); } }
+  const pad = []; for (let c=G.eindCel; c!==-1; c=vorige[c]) pad.unshift(c);
+  const f = v => v.toFixed(2);
+  let d = '';
+  G.edges.forEach((e,i) => {
+    if (open.has(i) || i===G.entry || i===G.exit) return;
+    const g = e.g;
+    if (g[0]==='l') d += `M${f(g[1])},${f(g[2])} L${f(g[3])},${f(g[4])} `;
+    else { const [,cx,cy,r,a0,a1] = g; d += `M${f(cx+r*Math.cos(a0))},${f(cy+r*Math.sin(a0))} A${f(r)},${f(r)} 0 0,1 ${f(cx+r*Math.cos(a1))},${f(cy+r*Math.sin(a1))} `; }
+  });
+  const lw = binnen(G.maat*.13, .8, 2.2), fw = 36;
+  const pijl = (x,y,hoek) => `<g transform="translate(${f(x)},${f(y)}) rotate(${hoek})"><path d="M-7,0 L0,0 M-3,-3 L0,0 L-3,3" fill="none" stroke="#000" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></g>`;
+  let start, finish, pijlen;
+  const [ix, iy] = G.inPt, [ux, uy] = G.uitPt;
+  if (vorm==='driehoek'){
+    start = figuur(F[t.id], ix - fw - 12, iy - fw*.6, fw, 1.2, false);
+    pijlen = pijl(ix-1, iy, 30);
+    finish = figuur(DOEL[t.doel], ux - fw/2, Math.min(uy + 3, 268 - fw), fw, 1.2, false);
+  } else if (vorm==='rond'){
+    start = figuur(F[t.id], ix - fw/2, iy - fw - 6, fw, 1.2, false);
+    pijlen = pijl(ix, iy-1, 90);
+    const r0 = G.rond.r0;
+    finish = figuur(DOEL[t.doel], ux - r0*.75, uy - r0*.75, r0*1.5, .7, false);
+  } else {
+    start = figuur(F[t.id], ix - fw/2, iy - fw - 6, fw, 1.2, false);
+    pijlen = pijl(ix, iy-1, 90);
+    finish = figuur(DOEL[t.doel], ux - fw/2, uy + 3, fw, 1.2, false);
   }
-  const lw = Math.max(1, Math.min(2.2, cel*.13));
-  const fw = 38;
-  const start = figuur(F[t.id], ox + cel/2 - fw/2, oy - fw - 4, fw, 1.2, false);
-  const finish = figuur(DOEL[t.doel], ox + (cols-.5)*cel - fw/2, oy + rows*cel + 3, fw, 1.2, false);
-  const pijl = (x,y) => `<path d="M${x},${y} l0,6 m-3,-3 l3,3 l3,-3" fill="none" stroke="#000" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>`;
-  const basis = rand + naamTekst(kid) + start + finish + `<path d="${d}" fill="none" stroke="#000" stroke-width="${lw.toFixed(2)}" stroke-linecap="round"/>`
-    + pijl((ox+cel/2).toFixed(1), (oy-4).toFixed(1)) ;
-  const lijn = pad.map(([r,c],i)=>`${i?'L':'M'}${(ox+(c+.5)*cel).toFixed(1)},${(oy+(r+.5)*cel).toFixed(1)}`).join(' ');
-  const opl = `<path d="M${(ox+cel/2).toFixed(1)},${(oy-2).toFixed(1)} ${lijn.replace(/^M/,'L')} L${(ox+(cols-.5)*cel).toFixed(1)},${(oy+rows*cel+2).toFixed(1)}" fill="none" stroke="#000" stroke-width="${Math.max(.8,cel*.18).toFixed(2)}" stroke-dasharray="2 2" stroke-linecap="round" stroke-linejoin="round"/>`;
+  const basis = rand + naamTekst(kid) + start + finish + `<path d="${d}" fill="none" stroke="#000" stroke-width="${f(lw)}" stroke-linecap="round"/>` + pijlen;
+  const punten = [G.inPt, ...pad.map(c => G.cells[c]), ...(vorm==='rond' ? [] : [G.uitPt])];
+  const opl = `<path d="${punten.map((p,i)=>`${i?'L':'M'}${f(p[0])},${f(p[1])}`).join(' ')}" fill="none" stroke="#000" stroke-width="${f(Math.max(.7, G.maat*.16))}" stroke-dasharray="2 2" stroke-linecap="round" stroke-linejoin="round"/>`;
   return { svg: blad(basis), oplossing: blad(basis + opl + `<text x="180" y="13" font-size="5" text-anchor="end">oplossing</text>`) };
 }
 
@@ -540,12 +708,13 @@ function rekenblad(kid, soort, niveau, sterren){
   }
   const X0=10, Y0=46, W=170, H=210, cw=W/cols, ch=H/rows;
   const kop = kopRekenen(kid, def.titel, sterren);
-  const maak = metAntw => {
+  const maak = metAntwoord => {
     let s = rand + kop;
     items.forEach((q,i)=>{
       const c = i%cols, r = Math.floor(i/cols);
-      const x = X0 + c*cw, y = Y0 + r*ch, cx = x + cw/2;
-      s += `<rect x="${(x+1.2).toFixed(1)}" y="${(y+1.2).toFixed(1)}" width="${(cw-2.4).toFixed(1)}" height="${(ch-2.4).toFixed(1)}" rx="5" fill="none" stroke="#000" stroke-width=".3"/>`;
+      const x = X0 + c*cw, y = Y0 + r*ch, cx = x + cw/2, vb = i===0, metAntw = metAntwoord || vb;
+      s += `<rect x="${(x+1.2).toFixed(1)}" y="${(y+1.2).toFixed(1)}" width="${(cw-2.4).toFixed(1)}" height="${(ch-2.4).toFixed(1)}" rx="5" fill="none" stroke="#000" stroke-width="${vb?.45:.3}" ${vb?'stroke-dasharray="1.5 1"':''}/>`;
+      if (vb) s += `<text x="${(x+3.5).toFixed(1)}" y="${(y+4.8).toFixed(1)}" font-size="3.2" font-style="italic">voorbeeld</text>`;
       if (q.splits){
         const top = y + 4, hw = Math.min(16, cw*.38), dak = top + 13, bodem = y + ch - 5;
         const nfs = q.n>=10 ? 8 : 9, vfs = 8.5;
@@ -571,7 +740,7 @@ function rekenblad(kid, soort, niveau, sterren){
         s += tekenTokens(somTokens(q), cx, y + ch/2 + fs*.35, fs, metAntw, cw - 8);
       }
     });
-    s += voetRekenen(metAntw, `${def.titel} · niveau ${niveau}`);
+    s += voetRekenen(metAntwoord, `${def.titel} · niveau ${niveau}`);
     return blad(s);
   };
   return { svg: maak(false), oplossing: maak(true) };
@@ -586,32 +755,178 @@ function testpagina(){
   return blad(s);
 }
 
+/* ---------- taal ---------- */
+const VERBIND_ICOON = `<svg viewBox="0 0 100 100" width="62%" height="62%" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round"><circle cx="20" cy="28" r="8" fill="#fff"/><circle cx="80" cy="72" r="8" fill="#fff"/><path d="M28,32 C55,40 45,62 72,70"/></svg>`;
+const TAALSOORTEN = [
+  {id:'letters', icoon:'a b', kleur:'t-rood',   titel:'Letters schrijven', uitleg:'Letters overtrekken en zelf schrijven', klein:true},
+  {id:'eerste',  icoon:'v?',  kleur:'t-blauw',  titel:'Eerste letter',     uitleg:'Met welke letter begint het plaatje?', klein:true},
+  {id:'woord',   icoon:'vis', kleur:'t-groen',  titel:'Woorden schrijven', uitleg:'Woorden overtrekken en zelf schrijven', klein:true},
+  {id:'verbind', icoon:VERBIND_ICOON, kleur:'t-paars', titel:'Verbinden', uitleg:'Trek een lijn van het plaatje naar het woord'}
+];
+const WOORDEN = ['vis','kat','uil','bij','zon','boot','huis','maan','ster','boom','eend','hond','auto','dino','slak','krab','wolk',
+  'raket','robot','taart','trein','bloem','draak','schelp','ballon','cadeau','konijn','kasteel','vlinder','planeet','pinguïn','vliegtuig','schildpad'];
+const woordenVoor = ster => WOORDEN.filter(w => ster===1 ? w.length<=4 : ster===2 ? w.length===5 : w.length>=6);
+function plaatje(w){
+  const id = w==='pinguïn' ? 'pinguin' : w;
+  if (F[id]) return F[id]; if (DOEL[id]) return DOEL[id];
+  return ({zon:D.zon(50,50,24), maan:D.maan(55,50,40), ster:D.ster(50,54,46), boom:D.boom(50,97,2.3), bloem:D.bloem(50,97,3.6),
+           wolk:D.wolk(44,68,2.2), ballon:D.ballon(50,34,2.3), schelp:D.schelp(50,84,4)})[id] || '';
+}
+const GRIJS = '#BDBDBD';
+function schrijflijnen(x1, x2, basis, fs){
+  const xh = fs*.52, op = fs*.74, on = fs*.22;
+  return `<g stroke="#000" fill="none"><path d="M${x1},${basis-op} H${x2}" stroke-width=".2" stroke-dasharray="1 1.5"/><path d="M${x1},${basis-xh} H${x2}" stroke-width=".25"/>`
+    + `<path d="M${x1},${basis} H${x2}" stroke-width=".5"/><path d="M${x1},${basis+on} H${x2}" stroke-width=".2" stroke-dasharray="1 1.5"/></g>`;
+}
+const tekst = (x,y,fs,t,kleur,anchor) => `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" font-size="${fs}" fill="${kleur||'#000'}" ${anchor?`text-anchor="${anchor}"`:''}>${esc(t)}</text>`;
+const vbLabel = (x,y) => `<text x="${x}" y="${y}" font-size="3.4" font-style="italic">voorbeeld</text>`;
+
+function taalblad(kid, soort, ster){
+  const def = TAALSOORTEN.find(s => s.id===soort);
+  const kop = kopRekenen(kid, def.titel, ster);
+  const X0 = 10, Y0 = 46, W = 170, H = 210;
+  let s = '', a = '';     // s = werkblad, a = extra voor antwoordblad
+  if (soort==='letters'){
+    const metPlaatje = schud(WOORDEN.filter(w => w[0]!=='i'));
+    const gezien = new Set(), rijen = [];
+    for (const w of metPlaatje){ if (!gezien.has(w[0])){ gezien.add(w[0]); rijen.push(w); } }
+    const n = ster===1 ? 6 : 8, fs = ster===1 ? 22 : 16, rh = H/n;
+    rijen.slice(0,n).forEach((w,i) => {
+      const y = Y0 + i*rh, basis = y + rh*.5 + fs*.3, l = ster===3 ? w[0].toUpperCase()+w[0] : w[0];
+      s += figuur(plaatje(w), X0, y + (rh-17)/2, 17, .7, false);
+      s += schrijflijnen(X0+22, X0+W, basis, fs);
+      const stap = l.length*fs*.6 + fs*.45;
+      let x = X0 + 25;
+      s += tekst(x, basis, fs, l, '#000'); x += stap;
+      const kopieen = ster===1 ? 3 : 4;
+      for (let k=0;k<kopieen;k++){ s += tekst(x, basis, fs, l, GRIJS); x += stap; }
+    });
+  } else if (soort==='eerste'){
+    const lijst = schud(WOORDEN.filter(w => w[0]!=='i')).slice(0,10), cols = 2, rows = 5, cw = W/cols, ch = H/rows;
+    const letters = 'abcdefghjklmnoprstuvwz';
+    lijst.forEach((w,i) => {
+      const c = i%cols, r = Math.floor(i/cols), x = X0 + c*cw, y = Y0 + r*ch, vb = i===0, goed = w[0];
+      s += `<rect x="${x+1.2}" y="${y+1.2}" width="${cw-2.4}" height="${ch-2.4}" rx="5" fill="none" stroke="#000" stroke-width=".3" ${vb?'stroke-dasharray="1.5 1"':''}/>`;
+      if (vb) s += vbLabel(x+4, y+6);
+      s += figuur(plaatje(w), x+6, y+(ch-30)/2, 30, .9, false);
+      if (ster===3){
+        const bx = x+46, by = y+ch/2-9;
+        s += `<rect x="${bx}" y="${by}" width="18" height="18" rx="2.5" fill="none" stroke="#000" stroke-width=".8"/>`;
+        if (w.length<=5) s += tekst(bx+22, y+ch/2+3, 8, w.slice(1), GRIJS);
+        const ant = tekst(bx+9, y+ch/2+4.5, 13, goed, '#000', 'middle');
+        if (vb) s += ant; else a += ant;
+      } else {
+        const opties = schud([goed, ...schud(letters.replace(goed,'').split('')).slice(0, ster===1?1:2)]);
+        opties.forEach((l,k) => {
+          const ox = x + 50 + k*13, oy = y + ch/2;
+          s += `<circle cx="${ox}" cy="${oy}" r="5.6" fill="none" stroke="#000" stroke-width=".4"/>` + tekst(ox, oy+3.6, 10, l, '#000', 'middle');
+          if (l===goed){ const ring = `<circle cx="${ox}" cy="${oy}" r="7" fill="none" stroke="#000" stroke-width="1.3"/>`; if (vb) s += ring; else a += ring; }
+        });
+      }
+    });
+  } else if (soort==='woord'){
+    const lijst = schud(woordenVoor(ster)).slice(0,7), rh = H/7, fs = 14;
+    while (lijst.length < 7) lijst.push(kies(woordenVoor(ster)));
+    lijst.forEach((w,i) => {
+      const y = Y0 + i*rh, basis = y + rh*.55 + fs*.3, vb = i===0;
+      s += figuur(plaatje(w), X0, y + (rh-24)/2, 24, .8, false);
+      s += schrijflijnen(X0+30, X0+W, basis, fs);
+      s += tekst(X0+33, basis, fs, w, vb ? '#000' : GRIJS);
+      if (vb){ s += tekst(X0+33 + w.length*fs*.6 + 10, basis, fs, w, '#000'); s += vbLabel(X0+30, y+4); }
+    });
+  } else {
+    const per = ster===1 ? 3 : ster===2 ? 4 : 5, setH = H/2;
+    for (let set=0; set<2; set++){
+      const lijst = schud(woordenVoor(ster)).slice(0, per), woorden = schud(lijst), y0 = Y0 + set*setH, rh = (setH-6)/per;
+      if (set===1) s += `<path d="M${X0+10},${y0} H${X0+W-10}" stroke="#000" stroke-width=".3" stroke-dasharray="2 2"/>`;
+      const pg = Math.min(26, rh - 3);
+      lijst.forEach((w,i) => {
+        const cy = y0 + 3 + i*rh + rh/2;
+        s += figuur(plaatje(w), X0+14, cy - pg/2, pg, .8, false) + `<circle cx="${X0+48}" cy="${cy}" r="1.8" fill="#000"/>`;
+        const j = woorden.indexOf(w), wy = y0 + 3 + j*rh + rh/2;
+        const lijn = `<path d="M${X0+48},${cy} L${X0+112},${wy}" stroke="#000" stroke-width="1"/>`;
+        if (set===0 && i===0) s += lijn + vbLabel(X0+2, cy-pg/2-1); else a += lijn;
+      });
+      woorden.forEach((w,j) => { const wy = y0 + 3 + j*rh + rh/2; s += `<circle cx="${X0+112}" cy="${wy}" r="1.8" fill="#000"/>` + tekst(X0+118, wy+3.5, 11, w); });
+    }
+  }
+  const voet = m => voetRekenen(m, def.titel);
+  return { svg: blad(rand + kop + s + voet(false)), oplossing: blad(rand + kop + s + a + voet(true)) };
+}
+
+/* ---------- eigen iconen en avatars (geen emoji meer op kindschermen) ---------- */
+const IC = {
+  huis:`<svg viewBox="0 0 100 100"><path d="M14,48 L50,16 L86,48 Z" fill="#E05A47" stroke="#2D3748" stroke-width="5" stroke-linejoin="round"/><rect x="24" y="46" width="52" height="38" fill="#F6D36B" stroke="#2D3748" stroke-width="5" stroke-linejoin="round"/><rect x="43" y="60" width="14" height="24" fill="#8B5A2B"/></svg>`,
+  printer:`<svg viewBox="0 0 100 100"><rect x="28" y="10" width="44" height="30" fill="#fff" stroke="#2D3748" stroke-width="5"/><rect x="10" y="36" width="80" height="34" rx="8" fill="#A0AEC0" stroke="#2D3748" stroke-width="5"/><rect x="28" y="58" width="44" height="32" fill="#fff" stroke="#2D3748" stroke-width="5"/><path d="M36,70 H64 M36,80 H56" stroke="#2D3748" stroke-width="4" stroke-linecap="round"/><circle cx="78" cy="48" r="4" fill="#48BB78"/></svg>`,
+  krijt:`<svg viewBox="0 0 100 100"><g transform="rotate(40 50 50)"><rect x="38" y="8" width="24" height="62" rx="4" fill="#FFD43B" stroke="#fff" stroke-width="5"/><path d="M38,70 L50,93 L62,70 Z" fill="#fff" stroke="#fff" stroke-width="5" stroke-linejoin="round"/><path d="M38,24 H62 M38,56 H62" stroke="#fff" stroke-width="5"/></g></svg>`,
+  doolhof:`<svg viewBox="0 0 100 100" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"><path d="M26,12 H88 V88 H12 V28 H72 V72 H28 V44 H56"/></svg>`,
+  vink:`<svg viewBox="0 0 100 100"><path d="M20,52 L42,74 L82,28" fill="none" stroke="#fff" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  kruis:`<svg viewBox="0 0 100 100"><path d="M28,28 L72,72 M72,28 L28,72" stroke="#E07B1A" stroke-width="13" stroke-linecap="round"/></svg>`,
+  opnieuw:`<svg viewBox="0 0 100 100" fill="none" stroke="#E07B1A" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"><path d="M78,52 A28,28 0 1,1 64,26"/><path d="M56,12 L67,27 L50,34"/></svg>`,
+  maan:`<svg viewBox="0 0 100 100"><path d="M60,14 A38,38 0 1,0 86,66 A30,30 0 1,1 60,14 Z" fill="#FFD43B"/><circle cx="80" cy="24" r="3" fill="#fff"/><circle cx="24" cy="18" r="2" fill="#fff"/><circle cx="86" cy="42" r="2" fill="#fff"/></svg>`,
+  oeps:`<svg viewBox="0 0 100 100"><g transform="rotate(-35 50 50)" stroke="#2D3748" stroke-width="4" stroke-linejoin="round"><rect x="40" y="6" width="20" height="34" fill="#F6D36B"/><rect x="40" y="54" width="20" height="22" fill="#F6D36B"/><path d="M40,76 L50,95 L60,76 Z" fill="#FCE3A6"/><path d="M40,40 L45,45 L50,40 L55,45 L60,40 M40,54 L45,49 L50,54 L55,49 L60,54" fill="none"/></g></svg>`,
+  spreker:`<svg viewBox="0 0 100 100"><path d="M14,38 H32 L54,20 V80 L32,62 H14 Z" fill="#2D3748"/><path d="M66,34 Q76,50 66,66 M77,24 Q93,50 77,76" fill="none" stroke="#2D3748" stroke-width="8" stroke-linecap="round"/></svg>`,
+  slot:`<svg viewBox="0 0 100 100"><path d="M32,46 V32 A18,18 0 0,1 68,32 V46" fill="none" stroke="#2D3748" stroke-width="8"/><rect x="22" y="44" width="56" height="42" rx="8" fill="#F6D36B" stroke="#2D3748" stroke-width="6"/></svg>`,
+  vraag:`<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="40" fill="#FFD43B"/><path d="M36,38 Q36,22 50,22 Q64,22 64,36 Q64,46 52,52 L52,60" fill="none" stroke="#2D3748" stroke-width="9" stroke-linecap="round"/><circle cx="52" cy="74" r="5.5" fill="#2D3748"/></svg>`,
+  vierkant:`<svg viewBox="0 0 100 100" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round"><rect x="12" y="12" width="76" height="76" rx="4"/><path d="M12,38 H62 M38,62 H88 M38,38 V62 M62,12 V26"/></svg>`,
+  rond:`<svg viewBox="0 0 100 100" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round"><circle cx="50" cy="50" r="38"/><circle cx="50" cy="50" r="20"/><path d="M50,30 V12 M70,50 H88 M22,72 L36,60"/></svg>`,
+  driehoek:`<svg viewBox="0 0 100 100" fill="none" stroke="#fff" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"><path d="M50,10 L92,84 H8 Z"/><path d="M29,47 H71 M50,47 L40,66 M60,84 L68,70"/></svg>`
+};
+const AVATARS = ['vos','beer','panda','leeuw','kikker','tijger','konijn','koala'];
+const EMOJI_NAAR = {'🦊':'vos','🐻':'beer','🐼':'panda','🦁':'leeuw','🐸':'kikker','🐯':'tijger','🐰':'konijn','🐨':'koala'};
+function avatarSvg(k){
+  const oog = (x,y=52) => `<circle cx="${x}" cy="${y}" r="5" fill="#1A1A1A"/><circle cx="${x+1.6}" cy="${y-1.6}" r="1.6" fill="#fff"/>`;
+  const ogen = oog(38) + oog(62), L = 'stroke="#3A2A1A" stroke-width="2.5" stroke-linejoin="round"';
+  const mond = '<path d="M44,74 Q50,79 56,74" stroke="#1A1A1A" stroke-width="2.2" fill="none" stroke-linecap="round"/>';
+  let s = '';
+  if (k==='beer') s = `<circle cx="25" cy="30" r="13" fill="#8B5A2B" ${L}/><circle cx="75" cy="30" r="13" fill="#8B5A2B" ${L}/><circle cx="25" cy="30" r="6" fill="#D9A066"/><circle cx="75" cy="30" r="6" fill="#D9A066"/><circle cx="50" cy="56" r="32" fill="#8B5A2B" ${L}/><ellipse cx="50" cy="69" rx="16" ry="12" fill="#D9A066"/>${ogen}<ellipse cx="50" cy="64" rx="6" ry="4.5" fill="#1A1A1A"/>${mond}`;
+  else if (k==='panda') s = `<circle cx="25" cy="30" r="12" fill="#1A1A1A"/><circle cx="75" cy="30" r="12" fill="#1A1A1A"/><circle cx="50" cy="56" r="32" fill="#fff" ${L}/><ellipse cx="37" cy="53" rx="8" ry="10" transform="rotate(25 37 53)" fill="#1A1A1A"/><ellipse cx="63" cy="53" rx="8" ry="10" transform="rotate(-25 63 53)" fill="#1A1A1A"/><circle cx="38" cy="52" r="3" fill="#fff"/><circle cx="62" cy="52" r="3" fill="#fff"/><ellipse cx="50" cy="66" rx="5.5" ry="4" fill="#1A1A1A"/>${mond}`;
+  else if (k==='leeuw'){ let m=''; for (let i=0;i<12;i++){ const a=i*Math.PI/6; m+=`<circle cx="${(50+Math.cos(a)*34).toFixed(1)}" cy="${(55+Math.sin(a)*34).toFixed(1)}" r="12" fill="#C2661E"/>`; }
+    s = `${m}<circle cx="50" cy="55" r="34" fill="#C2661E"/><circle cx="29" cy="33" r="8" fill="#F2C14E" ${L}/><circle cx="71" cy="33" r="8" fill="#F2C14E" ${L}/><circle cx="50" cy="57" r="27" fill="#F2C14E" ${L}/><ellipse cx="50" cy="70" rx="13" ry="9" fill="#FCE3A6"/>${ogen}<path d="M45,63 L55,63 L50,68 Z" fill="#6B3A1A"/>`; }
+  else if (k==='kikker') s = `<circle cx="31" cy="34" r="14" fill="#5DBB46" ${L}/><circle cx="69" cy="34" r="14" fill="#5DBB46" ${L}/><ellipse cx="50" cy="62" rx="40" ry="28" fill="#5DBB46" ${L}/><circle cx="31" cy="33" r="9" fill="#fff"/><circle cx="69" cy="33" r="9" fill="#fff"/><circle cx="32" cy="34" r="4.5" fill="#1A1A1A"/><circle cx="68" cy="34" r="4.5" fill="#1A1A1A"/><path d="M28,66 Q50,84 72,66" stroke="#2F5E23" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="24" cy="64" r="5" fill="#F4A6A6"/><circle cx="76" cy="64" r="5" fill="#F4A6A6"/>`;
+  else if (k==='tijger') s = `<circle cx="25" cy="29" r="12" fill="#F28C28" ${L}/><circle cx="75" cy="29" r="12" fill="#F28C28" ${L}/><circle cx="50" cy="56" r="32" fill="#F28C28" ${L}/><path d="M50,25 L50,36 M42,26 L44,34 M58,26 L56,34 M20,50 L29,52 M20,60 L29,58 M80,50 L71,52 M80,60 L71,58" stroke="#1A1A1A" stroke-width="3" stroke-linecap="round"/><ellipse cx="50" cy="70" rx="15" ry="11" fill="#FFF4E6"/>${ogen}<ellipse cx="50" cy="65" rx="5.5" ry="4" fill="#1A1A1A"/>`;
+  else if (k==='konijn') s = `<ellipse cx="36" cy="24" rx="9" ry="22" fill="#E2E2EA" ${L}/><ellipse cx="64" cy="24" rx="9" ry="22" fill="#E2E2EA" ${L}/><ellipse cx="36" cy="24" rx="4" ry="15" fill="#F4B6C2"/><ellipse cx="64" cy="24" rx="4" ry="15" fill="#F4B6C2"/><circle cx="50" cy="60" r="30" fill="#E2E2EA" ${L}/>${oog(39,56)}${oog(61,56)}<path d="M46,66 L54,66 L50,70 Z" fill="#E07A8F"/><rect x="46.5" y="71" width="7" height="7" rx="1" fill="#fff" stroke="#3A2A1A" stroke-width="1.5"/>`;
+  else if (k==='koala') s = `<circle cx="20" cy="38" r="17" fill="#9AA0A8" ${L}/><circle cx="80" cy="38" r="17" fill="#9AA0A8" ${L}/><circle cx="20" cy="38" r="9" fill="#EAD9DE"/><circle cx="80" cy="38" r="9" fill="#EAD9DE"/><circle cx="50" cy="56" r="31" fill="#9AA0A8" ${L}/>${ogen}<ellipse cx="50" cy="66" rx="9" ry="12" fill="#2D2D33"/>`;
+  else s = `<path d="M20,44 L22,8 L46,28 Z" fill="#E8762B" ${L}/><path d="M80,44 L78,8 L54,28 Z" fill="#E8762B" ${L}/><path d="M25,32 L26,16 L37,26 Z M75,32 L74,16 L63,26 Z" fill="#5A2E12"/><circle cx="50" cy="56" r="32" fill="#E8762B" ${L}/><path d="M20,60 Q50,104 80,60 Q64,72 50,64 Q36,72 20,60 Z" fill="#FFF4E6"/>${ogen}<ellipse cx="50" cy="68" rx="6" ry="4.5" fill="#1A1A1A"/>`;
+  return `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">${s}</svg>`;
+}
+
 /* =========================================================
    SCHERMEN
    ========================================================= */
 const app = document.getElementById('app');
 let cur = {}, timer = null, schermNaam = '', geschiedenis = [];
-const TERUGBAAR = new Set(['kies','themas','soort','sterren','preview']);
-const PIJL = `<svg viewBox="0 0 40 40" width="55%" height="55%" fill="none" stroke="#2D3748" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"><path d="M24,8 L12,20 L24,32"/></svg>`;
+const TERUGBAAR = new Set(['kies','themas','soort','vorm','sterren','preview']);
+const PIJL = `<svg viewBox="0 0 40 40" fill="none" stroke="#2D3748" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"><path d="M24,8 L12,20 L24,32"/></svg>`;
+const ZIN = {
+  start:'Wie ben jij?', kies:'Wat ga je maken?', themas:'Kies een plaatje.', vorm:'Welke vorm wil je?',
+  sterren:'Makkelijk, gewoon of moeilijk?', preview:'Wil je hem printen? Of wil je een andere?',
+  klaar:'Goed gedaan! Wil je hem nog een keer printen?', morgen:'Je hebt vandaag genoeg geprint. Morgen weer!',
+  fout:'Oeps, dat lukte niet. Probeer het nog eens.'
+};
+const CAT_NAAM = {kleurplaat:'Kleurplaat', doolhof:'Doolhof', rekenen:'Rekenen', taal:'Letters en woorden'};
 
 function naar(naam){ if (TERUGBAAR.has(schermNaam)) geschiedenis.push(schermNaam); SCHERM[naam](); }
 function spreek(tekst){
+  if (S.spraak === false || !tekst) return;
   try{
     const u = new SpeechSynthesisUtterance(tekst); u.lang = 'nl-NL'; u.rate = .95;
     const v = speechSynthesis.getVoices().find(v => (v.lang||'').toLowerCase().startsWith('nl')); if (v) u.voice = v;
     speechSynthesis.cancel(); speechSynthesis.speak(u);
   }catch(e){}
 }
+const zeg = tekst => `<span class="zeg" data-a="zeg" data-v="${esc(tekst)}" aria-label="Voorlezen">${IC.spreker}</span>`;
 function topbalk(){
   const k = cur.kid, n = over(k);
   let bollen = ''; for (let i=0;i<MAX_PRINTS;i++) bollen += `<span class="bol ${i<n?'vol':''}"></span>`;
-  return `<div class="top"><div class="links"><button class="huis" data-a="start" aria-label="Naar start">🏠</button>
+  return `<div class="top"><div class="links"><button class="huis" data-a="start" aria-label="Naar start">${IC.huis}</button>
     <button class="huis" data-a="terug" aria-label="Terug">${PIJL}</button></div>
-    <div class="wie"><span class="av">${k.avatar}</span>${esc(k.name)}</div>
-    <div class="prints"><span>🖨️</span>${bollen}</div></div>`;
+    <div class="wie"><span class="av">${avatarSvg(k.avatar)}</span>${esc(k.name)}</div>
+    <div class="prints"><span class="pr">${IC.printer}</span>${bollen}</div></div>`;
 }
-function toon_(naam, html){
+function toon_(naam, html, zin){
   clearTimeout(timer); schermNaam = naam; app.innerHTML = html; window.scrollTo(0,0);
+  spreek(zin !== undefined ? zin : ZIN[naam]);
 }
 function bladeren(lijst, pag, kaart){
   const tot = Math.ceil(lijst.length/4), p = Math.min(pag, tot-1);
@@ -620,58 +935,67 @@ function bladeren(lijst, pag, kaart){
     <div class="pagina">${Array.from({length:tot},(_,i)=>`<i class="${i===p?'aan':''}"></i>`).join('')}</div></div>
     <button class="pijl" data-a="pag" data-v="1" ${p>=tot-1?'disabled':''} aria-label="Volgende">▶</button>`;
 }
+const THEMA_NAAM = {brandweer:'brandweerauto', pinguin:'pinguïn'};
 
 const SCHERM = {
   start(){
     geschiedenis = [];
     if (!S.setup) return SCHERM.ouder();
     toon_('start', `<div class="mid">${S.kids.map((k,i)=>`<button class="avatar" data-a="kind" data-v="${i}">
-      <span class="gezicht">${k.avatar}</span><span class="naam">${esc(k.name)}</span></button>`).join('')}</div>
-      <div class="slot" id="slot" aria-label="Ouders: 3 seconden vasthouden"><svg viewBox="0 0 72 72"><circle cx="36" cy="36" r="32"/></svg>🔒</div>`);
+      <span class="gezicht">${avatarSvg(k.avatar)}</span><span class="naam">${esc(k.name)}</span></button>`).join('')}</div>
+      <div class="slot" id="slot" aria-label="Ouders: 3 seconden vasthouden"><svg class="ring" viewBox="0 0 72 72"><circle cx="36" cy="36" r="32"/></svg>${IC.slot}</div>`, '');
     slotKnop();
   },
   kies(){
     if (!over(cur.kid)) return SCHERM.morgen();
-    toon_('kies', topbalk() + `<div class="mid">
-      <button class="tegel t-blauw" data-a="cat" data-v="kleurplaat" aria-label="Kleurplaat">🖍️</button>
-      <button class="tegel t-oranje" data-a="cat" data-v="doolhof" aria-label="Doolhof">🌀</button>
-      <button class="tegel t-groen symbool" data-a="cat" data-v="rekenen" aria-label="Rekenen">1+2</button></div>`);
+    const tegel = (cat, kleur, inhoud, extra) => `<button class="tegel klein-tegel ${kleur} ${extra||''}" data-a="cat" data-v="${cat}" aria-label="${CAT_NAAM[cat]}">${inhoud}${zeg(CAT_NAAM[cat])}</button>`;
+    toon_('kies', topbalk() + `<div class="mid"><div class="raster">
+      ${tegel('kleurplaat','t-blauw',IC.krijt)}${tegel('doolhof','t-oranje',IC.doolhof)}
+      ${tegel('rekenen','t-groen','1+2','symbool smal')}${tegel('taal','t-rood','abc','symbool smal')}</div></div>`);
   },
   themas(){
     toon_('themas', topbalk() + `<div class="mid">${bladeren(THEMAS, cur.pagina||0,
-      t => `<button class="kaartje" data-a="thema" data-v="${t.id}" aria-label="${t.id}">${kaartSvg(t.id)}</button>`)}</div>`);
+      t => `<button class="kaartje" data-a="thema" data-v="${t.id}" aria-label="${t.id}">${kaartSvg(t.id)}${zeg(THEMA_NAAM[t.id]||t.id)}</button>`)}</div>`);
   },
   soort(){
-    toon_('soort', topbalk() + `<div class="mid">${bladeren(SOORTEN, cur.pagina||0,
-      s => `<button class="tegel klein-tegel ${s.kleur} symbool ${s.klein?'smal':''}" data-a="op" data-v="${s.id}" aria-label="${s.titel}">${s.icoon}</button>`)}</div>`);
+    const lijst = cur.cat==='taal' ? TAALSOORTEN : SOORTEN;
+    toon_('soort', topbalk() + `<div class="mid">${bladeren(lijst, cur.pagina||0,
+      s => `<button class="tegel klein-tegel ${s.kleur} symbool ${s.klein?'smal':''}" data-a="op" data-v="${s.id}" aria-label="${s.titel}">${s.icoon}${zeg(s.uitleg||s.titel)}</button>`)}</div>`,
+      cur.cat==='taal' ? 'Wat wil je oefenen?' : 'Wat voor sommen wil je maken?');
+  },
+  vorm(){
+    const kleur = {vierkant:'t-blauw', rond:'t-groen', driehoek:'t-paars'};
+    toon_('vorm', topbalk() + `<div class="mid">${VORMEN.map(v=>`<button class="tegel klein-tegel ${kleur[v.id]}" data-a="vorm" data-v="${v.id}" aria-label="${v.titel}">${IC[v.id]}${zeg(v.titel)}</button>`).join('')}</div>`);
   },
   sterren(){
+    const uitleg = ['Makkelijk','Gewoon. Dit past bij jou.','Moeilijk'];
     toon_('sterren', topbalk() + `<div class="mid">
-      ${[1,2,3].map(n=>`<button class="tegel ster ${n===2?'basis':''}" data-a="ster" data-v="${n}" aria-label="${n} sterren">${'★'.repeat(n)}</button>`).join('')}</div>`);
+      ${[1,2,3].map(n=>`<button class="tegel ster ${n===2?'basis':''}" data-a="ster" data-v="${n}" aria-label="${n} sterren">${'★'.repeat(n)}${zeg(uitleg[n-1])}</button>`).join('')}</div>`);
   },
   preview(){
     toon_('preview', topbalk() + `<div class="preview"><div class="blad">${cur.svg}</div>
-      <div class="knoppen"><button class="knop print" data-a="print" aria-label="Printen">🖨️</button>
-      <button class="knop nog" data-a="opnieuw" aria-label="Opnieuw">↻</button></div></div>`);
+      <div class="knoppen"><button class="knop print" data-a="print" aria-label="Printen">${IC.printer}</button>
+      <button class="knop nog" data-a="opnieuw" aria-label="Een andere">${IC.opnieuw}</button></div></div>`);
   },
   check(){
-    toon_('check', topbalk() + `<div class="preview"><div class="wacht"><div class="groot" style="animation:none">🖨️</div><div style="font-size:clamp(50px,10vmin,100px)">📄❓</div></div>
-      <div class="knoppen"><button class="knop print" data-a="gelukt" aria-label="Ja, het blad is geprint">👍</button>
-      <button class="knop nog" data-a="mislukt" aria-label="Nee, opnieuw proberen">👎</button></div></div>`);
-    spreek('Is je blad uit de printer gekomen?');
+    toon_('check', topbalk() + `<div class="preview"><div class="wacht"><div class="groot-ic">${IC.printer}</div><div class="klein-ic">${IC.vraag}</div></div>
+      <div class="knoppen"><button class="knop ja" data-a="gelukt" aria-label="Ja, het blad is geprint">${IC.vink}</button>
+      <button class="knop nog" data-a="mislukt" aria-label="Nee, opnieuw proberen">${IC.kruis}</button></div></div>`, 'Is je blad uit de printer gekomen?');
   },
   klaar(){
-    toon_('klaar', topbalk() + `<div class="mid"><div class="wacht"><div class="groot">✅</div><div style="font-size:clamp(60px,12vmin,120px)">🖨️📄</div></div></div>`);
-    timer = setTimeout(SCHERM.start, 5000);
+    toon_('klaar', topbalk() + `<div class="preview"><div class="wacht"><div class="vinkrond pop">${IC.vink}</div></div>
+      <div class="knoppen"><button class="knop print" data-a="nogeens" aria-label="Nog een keer printen" ${over(cur.kid)?'':'disabled'}>${IC.printer}<b class="x2">2×</b></button>
+      <button class="knop ja" data-a="verder" aria-label="Verder">${IC.vink}</button></div></div>`, over(cur.kid) ? ZIN.klaar : 'Goed gedaan!');
+    timer = setTimeout(() => { geschiedenis = []; SCHERM.kies(); }, 12000);
   },
   morgen(){
     geluid('fout');
-    toon_('morgen', topbalk() + `<div class="mid"><div class="maan">🌙</div></div>`);
+    toon_('morgen', topbalk() + `<div class="mid"><div class="maan">${IC.maan}</div></div>`);
   },
   fout(){
     geluid('fout');
-    toon_('fout', topbalk() + `<div class="mid"><div class="groot">✏️💥</div>
-      <div class="knoppen" style="flex-direction:row"><button class="knop nog" data-a="opnieuw">↻</button></div></div>`);
+    toon_('fout', topbalk() + `<div class="mid"><div class="groot-ic">${IC.oeps}</div>
+      <div class="knoppen" style="flex-direction:row"><button class="knop nog" data-a="opnieuw">${IC.opnieuw}</button></div></div>`);
   },
   /* ---------- ouderwereld ---------- */
   slot(){
@@ -681,11 +1005,11 @@ const SCHERM = {
       <div class="som" id="som">${a} × ${b}</div><div class="invoer" id="invoer"></div>
       <div class="pad">${[1,2,3,4,5,6,7,8,9].map(n=>`<button data-a="cijfer" data-v="${n}">${n}</button>`).join('')}
       <button data-a="wis">⌫</button><button data-a="cijfer" data-v="0">0</button><button data-a="controleer" style="background:var(--blauw);color:#fff">OK</button></div>
-      <p style="margin-top:22px"><button class="okn" data-a="start">← Terug naar kinderen</button></p></div>`);
+      <p style="margin-top:22px"><button class="okn" data-a="start">← Terug naar kinderen</button></p></div>`, '');
   },
   ouder(){
     const eerste = !S.setup;
-    if (!cur.concept) cur.concept = JSON.parse(JSON.stringify(S.kids));
+    if (!cur.concept) cur.concept = { kids: JSON.parse(JSON.stringify(S.kids)), spraak: S.spraak !== false };
     const C = cur.concept;
     const kaart = (k,i) => {
       const echt = S.kids[i];
@@ -693,33 +1017,40 @@ const SCHERM = {
       <h2>Kind ${i+1}</h2>
       <label class="veld">Voornaam of bijnaam<input data-in="name" data-k="${i}" value="${esc(k.name)}" maxlength="14" placeholder="Bijv. Naut"></label>
       <label class="veld">Leeftijd<select data-in="age" data-k="${i}">${[4,5,6,7,8,9,10].map(a=>`<option ${a===k.age?'selected':''}>${a}</option>`).join('')}</select></label>
-      <div class="veld">Avatar<div class="dieren">${DIEREN.map(d=>`<button class="${d===k.avatar?'aan':''}" data-a="dier" data-k="${i}" data-v="${d}">${d}</button>`).join('')}</div></div>
+      <div class="veld">Avatar<div class="dieren">${AVATARS.map(d=>`<button class="${d===k.avatar?'aan':''}" data-a="dier" data-k="${i}" data-v="${d}" aria-label="${d}">${avatarSvg(d)}</button>`).join('')}</div></div>
       <label class="veld">Rekenniveau <span class="klein">(★ = één lager, ★★ = dit niveau, ★★★ = één hoger)</span>
         <select data-in="level" data-k="${i}">${[1,2,3,4,5].map(n=>`<option value="${n}" ${n===k.level?'selected':''}>${n} – ${NIVEAUS[n]}</option>`).join('')}</select></label>
-      <label class="veld">Doolhofniveau <span class="klein">(1 = heel klein, 6 = groot)</span>
-        <select data-in="maze" data-k="${i}">${[1,2,3,4,5,6].map(n=>`<option value="${n}" ${n===doolhofNiveau(k)?'selected':''}>${n} – ${MATEN[n-1].join(' × ')} vakjes</option>`).join('')}</select></label>
+      <label class="veld">Doolhofniveau <span class="klein">(ook hier kiest het kind ★ / ★★ / ★★★)</span>
+        <select data-in="maze" data-k="${i}">${MATEN.map((m,n)=>`<option value="${n+1}" ${n+1===doolhofNiveau(k)?'selected':''}>${n+1} – ${m.join(' × ')} vakjes</option>`).join('')}</select></label>
       ${eerste ? '' : `<div class="rij klein">Vandaag geprint: ${geprint(echt)} van ${MAX_PRINTS}
         <button class="okn" data-a="reset" data-k="${i}" ${geprint(echt)?'':'disabled'}>Teller op 0</button></div>
-      <div class="rij"><button class="okn" data-a="antw" data-k="${i}" data-v="rekenen" ${S.last[echt.id]?.rekenen?'':'disabled'}>🖨️ Antwoorden laatste rekenblad</button>
-        <button class="okn" data-a="antw" data-k="${i}" data-v="doolhof" ${S.last[echt.id]?.doolhof?'':'disabled'}>🖨️ Oplossing laatste doolhof</button></div>`}
+      <div class="rij"><button class="okn" data-a="antw" data-k="${i}" data-v="rekenen" ${S.last[echt.id]?.rekenen?'':'disabled'}>🖨️ Antwoorden rekenblad</button>
+        <button class="okn" data-a="antw" data-k="${i}" data-v="taal" ${S.last[echt.id]?.taal?'':'disabled'}>🖨️ Antwoorden taalblad</button>
+        <button class="okn" data-a="antw" data-k="${i}" data-v="doolhof" ${S.last[echt.id]?.doolhof?'':'disabled'}>🖨️ Oplossing doolhof</button></div>`}
     </div>`; };
     toon_('ouder', `<div class="ouder">
       <h1>${eerste ? 'Welkom bij Schermvrij 👋' : 'Ouderomgeving'}</h1>
       <p class="sub">${eerste ? 'Stel eerst de profielen in. Dit doe je één keer.' : 'Pas aan wat je wilt en tik op <b>Opslaan</b>.'} Alles blijft op dit apparaat; er gaat niets naar internet.</p>
-      <div class="kinderen">${C.map(kaart).join('')}</div>
-      <div class="blok"><h2>Printer</h2><p class="klein" style="margin-top:0">Kinderen printen via het printvenster van je tablet. Kies daar één keer je printer (HP DeskJet); Android onthoudt hem. Na het printen vraagt de app het kind of het blad uit de printer kwam: alleen bij 👍 telt de print mee.</p>
+      <div class="kinderen">${C.kids.map(kaart).join('')}</div>
+      <div class="blok"><h2>Voorlezen</h2><label class="rij"><input type="checkbox" data-in="spraak" ${C.spraak?'checked':''} style="width:22px;height:22px"> Schermen en iconen hardop voorlezen (stem van de tablet)</label>
+        <p class="klein" style="margin-bottom:0">Kinderen tikken op het luidsprekertje op een tegel om te horen wat het is.</p></div>
+      <div class="blok"><h2>Printer</h2><p class="klein" style="margin-top:0">Kinderen printen via het printvenster van je tablet. Kies daar één keer je printer (HP DeskJet); Android onthoudt hem. Na het printen vraagt de app het kind of het blad uit de printer kwam: alleen bij ✓ telt de print mee.</p>
         <button class="okn" data-a="test">🖨️ Testpagina printen</button></div>
+      <div class="blok"><h2>Back-up</h2><p class="klein" style="margin-top:0">Profielen en instellingen staan alleen in deze browser. Maak een back-up voordat je browsergegevens wist of naar een ander apparaat gaat.</p>
+        <button class="okn" data-a="export">⬇️ Back-up maken</button><button class="okn" data-a="import">⬆️ Back-up terugzetten</button>
+        <input type="file" id="importbestand" accept="application/json,.json" hidden></div>
       <div class="blok"><h2>Tip</h2><p class="klein" style="margin:0">Zet de app op je startscherm: Chrome-menu ⋮ → <b>Toevoegen aan startscherm</b>. Ouders komen hier terug door op het slotje (rechtsonder) 3 seconden te drukken.</p></div>
       <div class="opslaan"><span class="klein" id="gewijzigd"></span>
         ${eerste ? '' : '<button class="okn" data-a="annuleer">Annuleren</button>'}
         <button class="okn hoofd" data-a="opslaan">${eerste ? 'Opslaan en starten' : 'Opslaan'}</button></div>
-    </div>`);
+    </div>`, '');
     markeer();
   }
 };
 function markeer(){
   const el = document.getElementById('gewijzigd'); if (!el || !cur.concept) return;
-  el.textContent = JSON.stringify(cur.concept) !== JSON.stringify(S.kids) ? '● Niet opgeslagen wijzigingen' : '';
+  const nu = JSON.stringify({kids:S.kids, spraak:S.spraak !== false});
+  el.textContent = JSON.stringify(cur.concept) !== nu ? '● Niet opgeslagen wijzigingen' : '';
 }
 
 /* ---------- slotje: 3 seconden vasthouden ---------- */
@@ -732,15 +1063,16 @@ function slotKnop(){
 }
 
 /* ---------- maken ---------- */
-const binnen = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
 function maak(nieuwScherm){
   try{
     const k = cur.kid;
     S.last[k.id] = S.last[k.id] || {};
-    if (cur.cat==='kleurplaat') cur.svg = kleurplaat(cur.thema, k);
+    if (cur.cat==='kleurplaat') cur.svg = kleurplaat(cur.thema, k, cur.ster);
     else if (cur.cat==='doolhof'){
-      const r = doolhof(cur.thema, k, binnen(doolhofNiveau(k) + cur.ster - 2, 1, 6));
+      const r = doolhof(cur.thema, k, doolhofNiveau(k) + cur.ster - 2, cur.vorm);
       cur.svg = r.svg; S.last[k.id].doolhof = r.oplossing;
+    } else if (cur.cat==='taal'){
+      const r = taalblad(k, cur.op, cur.ster); cur.svg = r.svg; S.last[k.id].taal = r.oplossing;
     } else {
       const r = rekenblad(k, cur.op, binnen((k.level||1) + cur.ster - 2, 1, 5), cur.ster);
       cur.svg = r.svg; S.last[k.id].rekenen = r.oplossing;
@@ -759,11 +1091,13 @@ function printSvg(svg, klaar){
 /* ---------- acties ---------- */
 const ACT = {
   start: () => SCHERM.start(),
+  zeg: v => spreek(v),
   terug: () => { const p = geschiedenis.pop(); p ? SCHERM[p]() : SCHERM.start(); },
   kind: v => { cur = { kid: S.kids[+v] }; geschiedenis = []; SCHERM.kies(); },
-  cat: v => { cur.cat = v; cur.pagina = 0; naar(v==='rekenen' ? 'soort' : 'themas'); },
+  cat: v => { cur.cat = v; cur.pagina = 0; naar(v==='rekenen' || v==='taal' ? 'soort' : 'themas'); },
   pag: v => { cur.pagina = Math.max(0, (cur.pagina||0) + (+v)); SCHERM[schermNaam](); },
-  thema: v => { cur.thema = v; if (cur.cat==='doolhof') naar('sterren'); else maak(true); },
+  thema: v => { cur.thema = v; naar(cur.cat==='doolhof' ? 'vorm' : 'sterren'); },
+  vorm: v => { cur.vorm = v; naar('sterren'); },
   op: v => { cur.op = v; naar('sterren'); },
   ster: v => { cur.ster = +v; maak(true); },
   opnieuw: () => maak(false),
@@ -771,6 +1105,8 @@ const ACT = {
     if (!over(cur.kid)) return SCHERM.morgen();
     printSvg(cur.svg, () => SCHERM.check());
   },
+  nogeens: () => ACT.print(),
+  verder: () => { geschiedenis = []; SCHERM.kies(); },
   gelukt: () => { telPrint(cur.kid); geluid('klaar'); SCHERM.klaar(); },
   mislukt: () => SCHERM.preview(),
   cijfer: v => { if (cur.invoer.length<3) cur.invoer += v; document.getElementById('invoer').textContent = cur.invoer; },
@@ -779,17 +1115,39 @@ const ACT = {
     if (+cur.invoer === cur.som){ cur.concept = null; return SCHERM.ouder(); }
     SCHERM.slot(); document.getElementById('som').classList.add('schud');
   },
-  dier: (v, el) => { cur.concept[+el.dataset.k].avatar = v; SCHERM.ouder(); },
+  dier: (v, el) => { cur.concept.kids[+el.dataset.k].avatar = v; SCHERM.ouder(); },
   reset: (v, el) => { const d=S.prints[vandaag()]; if (d) d[S.kids[+el.dataset.k].id] = 0; bewaar(); SCHERM.ouder(); },
   antw: (v, el) => { const k = S.kids[+el.dataset.k]; const svg = S.last[k.id]?.[v]; if (svg) printSvg(svg); },
   test: () => printSvg(testpagina()),
+  export: () => {
+    const data = JSON.stringify({app:'schermvrij', versie:2, kids:S.kids, spraak:S.spraak !== false}, null, 2);
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([data], {type:'application/json'}));
+    a.download = `schermvrij-backup-${vandaag()}.json`; document.body.appendChild(a); a.click(); a.remove();
+    alertje('Back-up gemaakt ✓');
+  },
+  import: () => document.getElementById('importbestand').click(),
   annuleer: () => { cur.concept = null; SCHERM.start(); },
   opslaan: () => {
-    if (cur.concept.some(k => !k.name.trim())) { alertje('Vul voor elk kind een naam in.'); return; }
-    S.kids = cur.concept; cur.concept = null; S.setup = true; bewaar();
+    if (cur.concept.kids.some(k => !k.name.trim())) { alertje('Vul voor elk kind een naam in.'); return; }
+    S.kids = cur.concept.kids; S.spraak = cur.concept.spraak; cur.concept = null; S.setup = true; bewaar();
     alertje('Opgeslagen ✓'); SCHERM.start();
   }
 };
+function leesBackup(bestand){
+  const r = new FileReader();
+  r.onload = () => {
+    try{
+      const d = JSON.parse(r.result);
+      if (d.app !== 'schermvrij' || !Array.isArray(d.kids) || !d.kids.length) throw new Error('geen back-up');
+      S.kids = d.kids.map((k,i) => ({ id: String(k.id||'k'+(i+1)), name: String(k.name||'').slice(0,14),
+        avatar: AVATARS.includes(k.avatar) ? k.avatar : 'vos', age: binnen(+k.age||6, 4, 10),
+        level: binnen(+k.level||1, 1, 5), maze: k.maze ? binnen(+k.maze, 1, 8) : undefined }));
+      S.spraak = d.spraak !== false; S.setup = true; bewaar(); cur.concept = null;
+      alertje('Back-up teruggezet ✓'); SCHERM.ouder();
+    } catch(e){ alertje('Dit bestand is geen Schermvrij-back-up.'); }
+  };
+  r.readAsText(bestand);
+}
 function alertje(tekst){
   let el = document.getElementById('melding');
   if (!el){ el = document.createElement('div'); el.id='melding';
@@ -800,20 +1158,24 @@ function alertje(tekst){
 
 app.addEventListener('click', e => {
   const el = e.target.closest('[data-a]'); if (!el || el.disabled) return;
-  if (schermNaam !== 'ouder' && schermNaam !== 'slot') geluid('tik');
+  if (el.dataset.a === 'zeg') e.stopPropagation();
+  if (schermNaam !== 'ouder' && schermNaam !== 'slot' && el.dataset.a !== 'zeg') geluid('tik');
   ACT[el.dataset.a]?.(el.dataset.v, el);
 });
 app.addEventListener('change', e => {
+  if (e.target.id === 'importbestand'){ if (e.target.files[0]) leesBackup(e.target.files[0]); return; }
   const el = e.target.closest('[data-in]'); if (!el || !cur.concept) return;
-  const k = cur.concept[+el.dataset.k], veld = el.dataset.in;
+  if (el.dataset.in === 'spraak'){ cur.concept.spraak = el.checked; return markeer(); }
+  const k = cur.concept.kids[+el.dataset.k], veld = el.dataset.in;
   if (veld === 'name') k.name = el.value.trim();
   if (veld === 'age'){ k.age = +el.value; k.level = niveauVoorLeeftijd(k.age); k.maze = doolhofVoorLeeftijd(k.age); return SCHERM.ouder(); }
   if (veld === 'level') k.level = +el.value;
   if (veld === 'maze') k.maze = +el.value;
   markeer();
 });
-app.addEventListener('input', e => { const el = e.target.closest('[data-in="name"]'); if (el && cur.concept){ cur.concept[+el.dataset.k].name = el.value.trim(); markeer(); } });
+app.addEventListener('input', e => { const el = e.target.closest('[data-in="name"]'); if (el && cur.concept){ cur.concept.kids[+el.dataset.k].name = el.value.trim(); markeer(); } });
 
+if ('speechSynthesis' in window) speechSynthesis.getVoices();
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(()=>{});
 SCHERM.start();
 </script>
