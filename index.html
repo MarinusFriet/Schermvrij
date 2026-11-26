@@ -187,7 +187,7 @@ function telPrint(kid){
 const niveauVoorLeeftijd = a => a<=5?1 : a===6?2 : a===7?3 : a===8?4 : 5;
 const MATEN = [[5,6],[6,8],[8,10],[10,13],[12,16],[15,20],[18,24],[22,29]];   // vierkant: kolommen × rijen
 const RINGEN = [4,5,6,8,10,12,14,16];                                             // rond: aantal ringen
-const RIJEN = [6,8,10,12,14,16,19,22];                                             // driehoek: aantal rijen
+const RIJEN = [8,10,12,14,16,18,21,24];                                             // driehoek: aantal rijen
 const doolhofVoorLeeftijd = a => a<=4?1 : a===5?2 : a===6?3 : a===7?4 : a===8?5 : a===9?6 : 7;
 const binnen = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
 const doolhofNiveau = k => k.maze || doolhofVoorLeeftijd(k.age);
@@ -795,7 +795,7 @@ function taalblad(kid, soort, ster){
       const y = Y0 + i*rh, basis = y + rh*.5 + fs*.3, l = ster===3 ? w[0].toUpperCase()+w[0] : w[0];
       s += figuur(plaatje(w), X0, y + (rh-17)/2, 17, .7, false);
       s += schrijflijnen(X0+22, X0+W, basis, fs);
-      const stap = l.length*fs*.6 + fs*.45;
+      const stap = [...l].reduce((t,ch) => t + ('mwMW'.includes(ch) ? .88 : ch===ch.toUpperCase() ? .7 : .58), 0)*fs + fs*.45;
       let x = X0 + 25;
       s += tekst(x, basis, fs, l, '#000'); x += stap;
       const kopieen = ster===1 ? 3 : 4;
