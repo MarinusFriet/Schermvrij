@@ -1,0 +1,10 @@
+{
+  "name": "Schermvrij",
+  "short_name": "Schermvrij",
+  "start_url": "./",
+  "display": "fullscreen",
+  "orientation": "any",
+  "background_color": "#FFF8EC",
+  "theme_color": "#2B6CB0",
+  "icons": [{"src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable"}]
+}
