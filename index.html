@@ -37,6 +37,13 @@ button{font-family:inherit;cursor:pointer;border:none;background:none;color:inhe
 .tegel{width:clamp(150px,30vmin,380px);aspect-ratio:1;border-radius:36px;display:grid;place-items:center;
   font-size:clamp(70px,15vmin,170px);color:#fff;box-shadow:0 8px 0 rgba(0,0,0,.18);transition:transform .08s}
 .tegel:active,.kaartje:active,.knop:active,.avatar:active{transform:translateY(5px);box-shadow:0 3px 0 rgba(0,0,0,.18)}
+.t-rood{background:#C53030} .t-donker{background:var(--donker)}
+.links{display:flex;gap:10px}
+.klein-tegel{width:clamp(130px,min(26vmin,38vw),300px);border-radius:28px;font-size:clamp(56px,12vmin,130px)}
+.klein-tegel.smal{font-size:clamp(40px,8.5vmin,96px)}
+.opslaan{position:sticky;bottom:0;display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap;
+  background:var(--bg);padding:12px 0 16px;border-top:1px solid var(--lijn);margin-top:8px}
+.opslaan #gewijzigd{margin-right:auto;color:#C05621;font-weight:600}
 .t-blauw{background:var(--blauw)} .t-oranje{background:var(--oranje)} .t-groen{background:var(--groen)} .t-paars{background:#6B46C1}
 .tegel.symbool{font-weight:900;font-family:Arial,Helvetica,sans-serif}
 .tegel.ster{font-size:clamp(40px,8vmin,90px);letter-spacing:-4px;color:#FFD43B;background:var(--donker)}
@@ -74,7 +81,7 @@ button{font-family:inherit;cursor:pointer;border:none;background:none;color:inhe
   font-size:clamp(56px,10vmin,100px);box-shadow:0 8px 0 rgba(0,0,0,.18)}
 .knop.print{background:var(--blauw);color:#fff}
 .knop.nog{background:#fff;border:8px solid var(--oranje);color:var(--oranje);font-weight:900}
-@media (max-width:520px){ :root{--tap:68px} .wie{font-size:20px} .bol{width:11px;height:11px;border-width:2px} .top{padding:6px 8px} }
+@media (max-width:520px){ :root{--tap:60px} .links{gap:6px} .wie{font-size:20px} .bol{width:11px;height:11px;border-width:2px} .top{padding:6px 8px} }
 @media (orientation:portrait){
   .preview{flex-direction:column}
   .blad{height:auto;width:min(78vw,calc((100vh - var(--tap) - 230px)*190/277))}
@@ -154,6 +161,9 @@ function telPrint(kid){
   S.prints[d] = S.prints[d]||{}; S.prints[d][kid.id] = geprint(kid)+1; bewaar();
 }
 const niveauVoorLeeftijd = a => a<=5?1 : a===6?2 : a===7?3 : a===8?4 : 5;
+const MATEN = [[5,6],[6,8],[8,10],[10,13],[12,16],[15,20]];          // doolhof: kolommen × rijen
+const doolhofVoorLeeftijd = a => a<=4?1 : a===5?2 : a===6?3 : a===7?4 : a===8?5 : 6;
+const doolhofNiveau = k => k.maze || doolhofVoorLeeftijd(k.age);
 
 /* ---------------- hulpjes ---------------- */
 const R = (a,b) => a + Math.floor(Math.random()*(b-a+1));
@@ -383,8 +393,7 @@ function kleurplaat(themaId, kid){
 
 function doolhof(themaId, kid, niveau){
   const t = thema(themaId);
-  const maten = [[5,7],[7,9],[9,12],[11,15],[14,19]];
-  const [cols, rows] = maten[Math.max(1,Math.min(5,niveau))-1];
+  const [cols, rows] = MATEN[Math.max(1,Math.min(6,niveau))-1];
   // recursive backtracker (iteratief) → altijd precies één oplossing
   const oost = Array.from({length:rows},()=>Array(cols).fill(true));
   const zuid = Array.from({length:rows},()=>Array(cols).fill(true));
@@ -434,6 +443,15 @@ function doolhof(themaId, kid, niveau){
 
 /* ---------- rekenen ---------- */
 const NIVEAUS = ['','Tellen t/m 5 met plaatjes','Optellen en aftrekken t/m 10','T/m 20, zonder over het tiental','T/m 20, met over het tiental','T/m 100 (tientallen en eenheden)'];
+const HUISJE = `<svg viewBox="0 0 100 100" width="62%" height="62%" fill="none" stroke="#fff" stroke-width="7" stroke-linejoin="round"><path d="M10,42 L50,8 L90,42 Z"/><rect x="14" y="42" width="72" height="48"/><path d="M50,42 L50,90"/></svg>`;
+const SOORTEN = [
+  {id:'plus',   icoon:'+',     kleur:'t-groen',  titel:'Plussommen'},
+  {id:'min',    icoon:'−',     kleur:'t-oranje', titel:'Minsommen'},
+  {id:'mix',    icoon:'+ −',   kleur:'t-paars',  titel:'Plus en min', klein:true},
+  {id:'gat',    icoon:'3+▢',   kleur:'t-blauw',  titel:'Welk getal mist?', klein:true},
+  {id:'splits', icoon:HUISJE,  kleur:'t-rood',   titel:'Splitsen'},
+  {id:'keer',   icoon:'×',     kleur:'t-donker', titel:'Tafels'}
+];
 function maakSom(niveau, op){
   for (let poging=0; poging<200; poging++){
     let a,b;
@@ -450,46 +468,110 @@ function maakSom(niveau, op){
   }
   return {a:1,b:1,op:'+',uit:2};
 }
-function rekenblad(kid, op, niveau){
-  const aantal = niveau<=2 ? 8 : 15;
-  const sommen = [], seen = new Set();
-  for (let i=0; sommen.length<aantal && i<500; i++){
-    const s = maakSom(niveau, op==='mix' ? kies(['+','−']) .replace('−','-') : op);
-    const k = s.a+s.op+s.b; if (seen.has(k) && i<300) continue; seen.add(k); sommen.push(s);
+const TAFELS = [[1,2],[1,2,10],[2,5,10],[3,4,5],[1,2,3,4,5,6,7,8,9,10]];
+function maakItem(soort, niv){
+  if (soort==='plus') return maakSom(niv,'+');
+  if (soort==='min') return maakSom(niv,'-');
+  if (soort==='mix') return maakSom(niv, kies(['+','-']));
+  if (soort==='gat'){ const s = maakSom(niv, kies(['+','-'])); s.gat = kies(['a','b']); s.ant = s[s.gat]; return s; }
+  if (soort==='keer'){ const t = kies(TAFELS[niv-1]), m = R(1, niv===1?5:10); const [a,b] = Math.random()<.5?[m,t]:[t,m]; return {a,b,op:'x',uit:a*b}; }
+  // splitsen (getalhuisje)
+  let n, a = null;
+  if (niv===1) n=R(2,5); else if (niv===2) n=R(3,10);
+  else if (niv===3){ n=R(11,20); if (Math.random()<.6) a=10; }
+  else if (niv===4) n=R(11,20);
+  else { n=R(21,99); a = Math.random()<.6 ? Math.floor(n/10)*10 : null; if (n%10===0) a=null; }
+  if (a===null) a = R(1, n-1);
+  const b = n-a, gat = kies(['a','b']);
+  return {n,a,b,gat,ant: gat==='a'?a:b, splits:true};
+}
+const TEKEN = {'+':'+','-':'−','x':'×'};
+
+/* vrolijke kop en voet, inktzuinig: alleen lijnen */
+function kopRekenen(kid, titel, sterren){
+  const t = kies(THEMAS);
+  let s = `<rect x="8" y="8" width="174" height="30" rx="9" fill="none" stroke="#000" stroke-width=".9"/>`;
+  s += figuur(F[t.id], 12, 10, 26, .8, false);
+  s += `<text x="44" y="25" font-size="11.5" font-family="Arial Black, Arial, sans-serif" font-weight="900" fill="#fff" stroke="#000" stroke-width=".55" paint-order="stroke">${esc(titel)}</text>`;
+  s += `<text x="44" y="33.5" font-size="5">Naam: ${kid.name ? esc(kid.name) : '______________'}</text>`;
+  for (let i=0;i<3;i++) s += `<g fill="${i<sterren?'#fff':'none'}" stroke="#000" stroke-width="${i<sterren?.8:.3}" stroke-linejoin="round">${D.ster(156+i*10, 23, 4.6)}</g>`;
+  return s;
+}
+function voetRekenen(metAntw, extra){
+  if (metAntw) return `<text x="95" y="266" font-size="5" text-anchor="middle">antwoorden${extra?' · '+extra:''}</text>`;
+  return `<text x="160" y="267" font-size="5" text-anchor="end">Klaar? Kleur de ster!</text><g fill="#fff" stroke="#000" stroke-width=".9" stroke-linejoin="round">${D.ster(171, 264, 6.5)}</g>`;
+}
+/* tokens: getal (tekst), teken, vak */
+function somTokens(q, metAntw){
+  if (q.splits) return null;
+  const vak = v => ({vak:true, v});
+  if (q.gat) return [ q.gat==='a' ? vak(q.a) : {t:String(q.a)}, {t:TEKEN[q.op]}, q.gat==='b' ? vak(q.b) : {t:String(q.b)}, {t:'='}, {t:String(q.uit)} ];
+  return [{t:String(q.a)}, {t:TEKEN[q.op]}, {t:String(q.b)}, {t:'='}, vak(q.uit)];
+}
+function tekenTokens(tokens, cx, y, fs, metAntw, maxW){
+  let bw, bh, gap, tot;
+  const breedte = tk => tk.vak ? bw : tk.t.length*fs*.6;
+  const meet = () => { bw = Math.max(fs*1.4, 11); bh = fs*1.25; gap = fs*.24; tot = tokens.reduce((s,tk)=>s+breedte(tk),0) + gap*(tokens.length-1); };
+  meet(); while (tot > maxW && fs > 6){ fs *= .95; meet(); }   // past altijd in het vakje
+  let x = cx - tot/2, s = '';
+  tokens.forEach(tk => {
+    const w = breedte(tk);
+    if (tk.vak){
+      s += `<rect x="${x.toFixed(1)}" y="${(y-bh*.78).toFixed(1)}" width="${w.toFixed(1)}" height="${bh.toFixed(1)}" rx="2.2" fill="none" stroke="#000" stroke-width=".8"/>`;
+      if (metAntw) s += `<text x="${(x+w/2).toFixed(1)}" y="${y.toFixed(1)}" font-size="${fs}" text-anchor="middle">${tk.v}</text>`;
+    } else s += `<text x="${(x+w/2).toFixed(1)}" y="${y.toFixed(1)}" font-size="${fs}" text-anchor="middle">${tk.t}</text>`;
+    x += w + gap;
+  });
+  return s;
+}
+function rekenblad(kid, soort, niveau, sterren){
+  const def = SOORTEN.find(s=>s.id===soort);
+  const plaatjes = niveau===1 && ['plus','min','mix'].includes(soort);
+  let cols, rows, fs;
+  if (soort==='splits'){ cols=4; rows = niveau<=2 ? 5 : 6; }
+  else if (plaatjes){ cols=2; rows=6; }
+  else if (niveau===1){ cols=3; rows=6; fs=12; }
+  else if (niveau===2){ cols=3; rows=8; fs=10.5; }
+  else { cols=3; rows=12; fs=9; }
+  const aantal = cols*rows, items = [], gezien = new Set();
+  for (let i=0; items.length<aantal && i<2000; i++){
+    const q = maakItem(soort, niveau);
+    const k = JSON.stringify(q); if (gezien.has(k) && i<1200) continue; gezien.add(k); items.push(q);
   }
-  const teken = o => o==='+' ? '+' : '−';
-  const kop = `<text x="180" y="15" font-size="8" text-anchor="end">${op==='+'?'+':op==='-'?'−':'+ −'}</text>`;
-  const maak = metAntwoord => {
-    let s = rand + naamTekst(kid) + kop;
-    if (niveau===1){
-      const appel = (x,y,weg) => `<g stroke="#000" stroke-width="1.1" fill="#fff" stroke-linecap="round" stroke-linejoin="round"><path d="M${x},${y-4.2} q1,-3.2 3.2,-4.4" fill="none"/><path d="M${x+1.2},${y-6.4} q3.2,-1.6 4.6,0.6 q-2.4,1.6 -4.6,-0.6 Z"/><circle cx="${x}" cy="${y+.6}" r="5.2"/>${weg?`<path d="M${x-4.6},${y-4} L${x+4.6},${y+5.2} M${x+4.6},${y-4} L${x-4.6},${y+5.2}" stroke-width="1.5"/>`:''}</g>`;
-      sommen.forEach((q,i)=>{
-        const y = 36 + i*29.5;
-        const x = 18, st = 14.5;
+  const X0=10, Y0=46, W=170, H=210, cw=W/cols, ch=H/rows;
+  const kop = kopRekenen(kid, def.titel, sterren);
+  const maak = metAntw => {
+    let s = rand + kop;
+    items.forEach((q,i)=>{
+      const c = i%cols, r = Math.floor(i/cols);
+      const x = X0 + c*cw, y = Y0 + r*ch, cx = x + cw/2;
+      s += `<rect x="${(x+1.2).toFixed(1)}" y="${(y+1.2).toFixed(1)}" width="${(cw-2.4).toFixed(1)}" height="${(ch-2.4).toFixed(1)}" rx="5" fill="none" stroke="#000" stroke-width=".3"/>`;
+      if (q.splits){
+        const top = y + 4, hw = Math.min(16, cw*.38), dak = top + 13, bodem = y + ch - 5;
+        const nfs = q.n>=10 ? 8 : 9, vfs = 8.5;
+        s += `<g fill="none" stroke="#000" stroke-width=".9" stroke-linejoin="round"><path d="M${cx+hw*.45},${top+4} l0,-3 l4,0 l0,5.5"/><path d="M${cx-hw-2},${dak} L${cx},${top} L${cx+hw+2},${dak} Z"/><rect x="${cx-hw}" y="${dak}" width="${hw*2}" height="${bodem-dak}"/><path d="M${cx},${dak} L${cx},${bodem}"/></g>`;
+        s += `<text x="${cx}" y="${dak-2.3}" font-size="${nfs}" text-anchor="middle">${q.n}</text>`;
+        const my = dak + (bodem-dak)/2 + vfs*.35;
+        const zet = (kant, v) => `<text x="${(cx + (kant==='a'?-hw/2:hw/2)).toFixed(1)}" y="${my.toFixed(1)}" font-size="${vfs}" text-anchor="middle">${v}</text>`;
+        if (q.gat!=='a' || metAntw) s += zet('a', q.a);
+        if (q.gat!=='b' || metAntw) s += zet('b', q.b);
+      } else if (plaatjes){
+        const cy = y + ch/2, st = 8.4, ar = 3.3;
+        const appel = (ax,weg) => `<g stroke="#000" stroke-width="1" fill="#fff" stroke-linecap="round" stroke-linejoin="round"><path d="M${ax},${cy-3} q.8,-2.6 2.6,-3.6" fill="none"/><path d="M${ax+1},${cy-4.9} q2.6,-1.3 3.8,.5 q-2,1.3 -3.8,-.5 Z"/><circle cx="${ax}" cy="${cy+.6}" r="${ar}"/>${weg?`<path d="M${ax-3.4},${cy-2.6} L${ax+3.4},${cy+3.8} M${ax+3.4},${cy-2.6} L${ax-3.4},${cy+3.8}" stroke-width="1.3"/>`:''}</g>`;
+        let ax = x + 8;
         if (q.op==='+'){
-          for(let k=0;k<q.a;k++) s += appel(x+k*st, y);
-          s += `<text x="${x+q.a*st}" y="${y+5}" font-size="14" text-anchor="middle">+</text>`;
-          for(let k=0;k<q.b;k++) s += appel(x+(q.a+1)*st+k*st, y);
-        } else {
-          for(let k=0;k<q.a;k++) s += appel(x+k*st, y, k>=q.a-q.b);
-        }
-        s += `<text x="140" y="${y+5}" font-size="14" text-anchor="middle">=</text>`;
-        s += `<rect x="150" y="${y-10}" width="26" height="20" rx="3" fill="none" stroke="#000" stroke-width="1"/>`;
-        if (metAntwoord) s += `<text x="163" y="${y+5.5}" font-size="14" text-anchor="middle">${q.uit}</text>`;
-        if (i<sommen.length-1) s += `<path d="M14,${y+15} L176,${y+15}" stroke="#000" stroke-width=".25" stroke-dasharray="1 2"/>`;
-      });
-    } else {
-      const rijen = Math.ceil(sommen.length/2), rh = niveau===2 ? 52 : Math.min(30, 228/rijen), fs = niveau===2 ? 14 : 11.5;
-      sommen.forEach((q,i)=>{
-        const kol = sommen.length<=8 ? i%2 : Math.floor(i/rijen), rij = sommen.length<=8 ? Math.floor(i/2) : i%rijen;
-        const x0 = kol ? 96 : 6, y = (niveau===2 ? 60 : 40) + rij*rh;
-        s += `<text x="${x0+56}" y="${y}" font-size="${fs}" text-anchor="end">${q.a} ${teken(q.op)} ${q.b} =</text>`;
-        const bw = fs*1.7, bh = fs*1.3;
-        s += `<rect x="${x0+59}" y="${(y-fs*.98).toFixed(1)}" width="${bw.toFixed(1)}" height="${bh.toFixed(1)}" rx="2" fill="none" stroke="#000" stroke-width=".9"/>`;
-        if (metAntwoord) s += `<text x="${(x0+59+bw/2).toFixed(1)}" y="${y}" font-size="${fs}" text-anchor="middle">${q.uit}</text>`;
-      });
-    }
-    if (metAntwoord) s += `<text x="95" y="268" font-size="5" text-anchor="middle">antwoorden · niveau ${niveau}</text>`;
+          for (let k=0;k<q.a;k++){ s += appel(ax); ax += st; }
+          s += `<text x="${ax-.5}" y="${cy+3.5}" font-size="10" text-anchor="middle">+</text>`; ax += st;
+          for (let k=0;k<q.b;k++){ s += appel(ax); ax += st; }
+        } else for (let k=0;k<q.a;k++){ s += appel(ax, k>=q.a-q.b); ax += st; }
+        s += `<text x="${x+cw-25}" y="${cy+3.5}" font-size="10" text-anchor="middle">=</text>`;
+        s += `<rect x="${x+cw-19}" y="${cy-7}" width="14" height="14" rx="2.2" fill="none" stroke="#000" stroke-width=".8"/>`;
+        if (metAntw) s += `<text x="${x+cw-12}" y="${cy+3.5}" font-size="10" text-anchor="middle">${q.uit}</text>`;
+      } else {
+        s += tekenTokens(somTokens(q), cx, y + ch/2 + fs*.35, fs, metAntw, cw - 8);
+      }
+    });
+    s += voetRekenen(metAntw, `${def.titel} · niveau ${niveau}`);
     return blad(s);
   };
   return { svg: maak(false), oplossing: maak(true) };
@@ -508,21 +590,40 @@ function testpagina(){
    SCHERMEN
    ========================================================= */
 const app = document.getElementById('app');
-let cur = {}, timer = null, schermNaam = '';
+let cur = {}, timer = null, schermNaam = '', geschiedenis = [];
+const TERUGBAAR = new Set(['kies','themas','soort','sterren','preview']);
+const PIJL = `<svg viewBox="0 0 40 40" width="55%" height="55%" fill="none" stroke="#2D3748" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"><path d="M24,8 L12,20 L24,32"/></svg>`;
 
+function naar(naam){ if (TERUGBAAR.has(schermNaam)) geschiedenis.push(schermNaam); SCHERM[naam](); }
+function spreek(tekst){
+  try{
+    const u = new SpeechSynthesisUtterance(tekst); u.lang = 'nl-NL'; u.rate = .95;
+    const v = speechSynthesis.getVoices().find(v => (v.lang||'').toLowerCase().startsWith('nl')); if (v) u.voice = v;
+    speechSynthesis.cancel(); speechSynthesis.speak(u);
+  }catch(e){}
+}
 function topbalk(){
   const k = cur.kid, n = over(k);
   let bollen = ''; for (let i=0;i<MAX_PRINTS;i++) bollen += `<span class="bol ${i<n?'vol':''}"></span>`;
-  return `<div class="top"><button class="huis" data-a="start" aria-label="Naar start">🏠</button>
+  return `<div class="top"><div class="links"><button class="huis" data-a="start" aria-label="Naar start">🏠</button>
+    <button class="huis" data-a="terug" aria-label="Terug">${PIJL}</button></div>
     <div class="wie"><span class="av">${k.avatar}</span>${esc(k.name)}</div>
     <div class="prints"><span>🖨️</span>${bollen}</div></div>`;
 }
 function toon_(naam, html){
   clearTimeout(timer); schermNaam = naam; app.innerHTML = html; window.scrollTo(0,0);
 }
+function bladeren(lijst, pag, kaart){
+  const tot = Math.ceil(lijst.length/4), p = Math.min(pag, tot-1);
+  return `<button class="pijl" data-a="pag" data-v="-1" ${p===0?'disabled':''} aria-label="Vorige">◀</button>
+    <div><div class="raster">${lijst.slice(p*4,p*4+4).map(kaart).join('')}</div>
+    <div class="pagina">${Array.from({length:tot},(_,i)=>`<i class="${i===p?'aan':''}"></i>`).join('')}</div></div>
+    <button class="pijl" data-a="pag" data-v="1" ${p>=tot-1?'disabled':''} aria-label="Volgende">▶</button>`;
+}
 
 const SCHERM = {
   start(){
+    geschiedenis = [];
     if (!S.setup) return SCHERM.ouder();
     toon_('start', `<div class="mid">${S.kids.map((k,i)=>`<button class="avatar" data-a="kind" data-v="${i}">
       <span class="gezicht">${k.avatar}</span><span class="naam">${esc(k.name)}</span></button>`).join('')}</div>
@@ -537,22 +638,14 @@ const SCHERM = {
       <button class="tegel t-groen symbool" data-a="cat" data-v="rekenen" aria-label="Rekenen">1+2</button></div>`);
   },
   themas(){
-    const p = cur.pagina||0, tot = Math.ceil(THEMAS.length/4);
-    const lijst = THEMAS.slice(p*4, p*4+4);
-    toon_('themas', topbalk() + `<div class="mid">
-      <button class="pijl" data-a="blad" data-v="-1" ${p===0?'disabled':''} aria-label="Vorige">◀</button>
-      <div><div class="raster">${lijst.map(t=>`<button class="kaartje" data-a="thema" data-v="${t.id}" aria-label="${t.id}">${kaartSvg(t.id)}</button>`).join('')}</div>
-      <div class="pagina">${Array.from({length:tot},(_,i)=>`<i class="${i===p?'aan':''}"></i>`).join('')}</div></div>
-      <button class="pijl" data-a="blad" data-v="1" ${p>=tot-1?'disabled':''} aria-label="Volgende">▶</button></div>`);
+    toon_('themas', topbalk() + `<div class="mid">${bladeren(THEMAS, cur.pagina||0,
+      t => `<button class="kaartje" data-a="thema" data-v="${t.id}" aria-label="${t.id}">${kaartSvg(t.id)}</button>`)}</div>`);
   },
   soort(){
-    toon_('soort', topbalk() + `<div class="mid">
-      <button class="tegel t-groen symbool" data-a="op" data-v="+">+</button>
-      <button class="tegel t-oranje symbool" data-a="op" data-v="-">−</button>
-      <button class="tegel t-paars symbool" data-a="op" data-v="mix" style="font-size:clamp(56px,11vmin,130px)">+ −</button></div>`);
+    toon_('soort', topbalk() + `<div class="mid">${bladeren(SOORTEN, cur.pagina||0,
+      s => `<button class="tegel klein-tegel ${s.kleur} symbool ${s.klein?'smal':''}" data-a="op" data-v="${s.id}" aria-label="${s.titel}">${s.icoon}</button>`)}</div>`);
   },
   sterren(){
-    const b = cur.kid.level||1;
     toon_('sterren', topbalk() + `<div class="mid">
       ${[1,2,3].map(n=>`<button class="tegel ster ${n===2?'basis':''}" data-a="ster" data-v="${n}" aria-label="${n} sterren">${'★'.repeat(n)}</button>`).join('')}</div>`);
   },
@@ -560,6 +653,12 @@ const SCHERM = {
     toon_('preview', topbalk() + `<div class="preview"><div class="blad">${cur.svg}</div>
       <div class="knoppen"><button class="knop print" data-a="print" aria-label="Printen">🖨️</button>
       <button class="knop nog" data-a="opnieuw" aria-label="Opnieuw">↻</button></div></div>`);
+  },
+  check(){
+    toon_('check', topbalk() + `<div class="preview"><div class="wacht"><div class="groot" style="animation:none">🖨️</div><div style="font-size:clamp(50px,10vmin,100px)">📄❓</div></div>
+      <div class="knoppen"><button class="knop print" data-a="gelukt" aria-label="Ja, het blad is geprint">👍</button>
+      <button class="knop nog" data-a="mislukt" aria-label="Nee, opnieuw proberen">👎</button></div></div>`);
+    spreek('Is je blad uit de printer gekomen?');
   },
   klaar(){
     toon_('klaar', topbalk() + `<div class="mid"><div class="wacht"><div class="groot">✅</div><div style="font-size:clamp(60px,12vmin,120px)">🖨️📄</div></div></div>`);
@@ -586,29 +685,42 @@ const SCHERM = {
   },
   ouder(){
     const eerste = !S.setup;
-    const kaart = (k,i) => `<div class="blok">
+    if (!cur.concept) cur.concept = JSON.parse(JSON.stringify(S.kids));
+    const C = cur.concept;
+    const kaart = (k,i) => {
+      const echt = S.kids[i];
+      return `<div class="blok">
       <h2>Kind ${i+1}</h2>
       <label class="veld">Voornaam of bijnaam<input data-in="name" data-k="${i}" value="${esc(k.name)}" maxlength="14" placeholder="Bijv. Naut"></label>
       <label class="veld">Leeftijd<select data-in="age" data-k="${i}">${[4,5,6,7,8,9,10].map(a=>`<option ${a===k.age?'selected':''}>${a}</option>`).join('')}</select></label>
       <div class="veld">Avatar<div class="dieren">${DIEREN.map(d=>`<button class="${d===k.avatar?'aan':''}" data-a="dier" data-k="${i}" data-v="${d}">${d}</button>`).join('')}</div></div>
-      <label class="veld">Rekenniveau (basis; het kind kiest ★ één lager, ★★ dit niveau, ★★★ één hoger)
+      <label class="veld">Rekenniveau <span class="klein">(★ = één lager, ★★ = dit niveau, ★★★ = één hoger)</span>
         <select data-in="level" data-k="${i}">${[1,2,3,4,5].map(n=>`<option value="${n}" ${n===k.level?'selected':''}>${n} – ${NIVEAUS[n]}</option>`).join('')}</select></label>
-      ${eerste ? '' : `<div class="rij klein">Vandaag geprint: ${geprint(k)} van ${MAX_PRINTS}
-        <button class="okn" data-a="reset" data-k="${i}" ${geprint(k)?'':'disabled'}>Teller op 0</button></div>
-      <div class="rij"><button class="okn" data-a="antw" data-k="${i}" data-v="rekenen" ${S.last[k.id]?.rekenen?'':'disabled'}>🖨️ Antwoorden laatste rekenblad</button>
-        <button class="okn" data-a="antw" data-k="${i}" data-v="doolhof" ${S.last[k.id]?.doolhof?'':'disabled'}>🖨️ Oplossing laatste doolhof</button></div>`}
-    </div>`;
+      <label class="veld">Doolhofniveau <span class="klein">(1 = heel klein, 6 = groot)</span>
+        <select data-in="maze" data-k="${i}">${[1,2,3,4,5,6].map(n=>`<option value="${n}" ${n===doolhofNiveau(k)?'selected':''}>${n} – ${MATEN[n-1].join(' × ')} vakjes</option>`).join('')}</select></label>
+      ${eerste ? '' : `<div class="rij klein">Vandaag geprint: ${geprint(echt)} van ${MAX_PRINTS}
+        <button class="okn" data-a="reset" data-k="${i}" ${geprint(echt)?'':'disabled'}>Teller op 0</button></div>
+      <div class="rij"><button class="okn" data-a="antw" data-k="${i}" data-v="rekenen" ${S.last[echt.id]?.rekenen?'':'disabled'}>🖨️ Antwoorden laatste rekenblad</button>
+        <button class="okn" data-a="antw" data-k="${i}" data-v="doolhof" ${S.last[echt.id]?.doolhof?'':'disabled'}>🖨️ Oplossing laatste doolhof</button></div>`}
+    </div>`; };
     toon_('ouder', `<div class="ouder">
       <h1>${eerste ? 'Welkom bij Schermvrij 👋' : 'Ouderomgeving'}</h1>
-      <p class="sub">${eerste ? 'Stel eerst de twee profielen in. Dit doe je één keer.' : 'Instellingen worden direct bewaard.'} Alles blijft op dit apparaat; er gaat niets naar internet.</p>
-      <div class="kinderen">${S.kids.map(kaart).join('')}</div>
-      <div class="blok"><h2>Printer</h2><p class="klein" style="margin-top:0">Kinderen printen via het printvenster van je tablet. Kies daar één keer je printer (HP DeskJet); Android onthoudt hem. Print eerst een testpagina.</p>
+      <p class="sub">${eerste ? 'Stel eerst de profielen in. Dit doe je één keer.' : 'Pas aan wat je wilt en tik op <b>Opslaan</b>.'} Alles blijft op dit apparaat; er gaat niets naar internet.</p>
+      <div class="kinderen">${C.map(kaart).join('')}</div>
+      <div class="blok"><h2>Printer</h2><p class="klein" style="margin-top:0">Kinderen printen via het printvenster van je tablet. Kies daar één keer je printer (HP DeskJet); Android onthoudt hem. Na het printen vraagt de app het kind of het blad uit de printer kwam: alleen bij 👍 telt de print mee.</p>
         <button class="okn" data-a="test">🖨️ Testpagina printen</button></div>
       <div class="blok"><h2>Tip</h2><p class="klein" style="margin:0">Zet de app op je startscherm: Chrome-menu ⋮ → <b>Toevoegen aan startscherm</b>. Ouders komen hier terug door op het slotje (rechtsonder) 3 seconden te drukken.</p></div>
-      <button class="okn hoofd" data-a="sluit">${eerste ? 'Klaar – naar de kinderen' : 'Sluiten'}</button>
+      <div class="opslaan"><span class="klein" id="gewijzigd"></span>
+        ${eerste ? '' : '<button class="okn" data-a="annuleer">Annuleren</button>'}
+        <button class="okn hoofd" data-a="opslaan">${eerste ? 'Opslaan en starten' : 'Opslaan'}</button></div>
     </div>`);
+    markeer();
   }
 };
+function markeer(){
+  const el = document.getElementById('gewijzigd'); if (!el || !cur.concept) return;
+  el.textContent = JSON.stringify(cur.concept) !== JSON.stringify(S.kids) ? '● Niet opgeslagen wijzigingen' : '';
+}
 
 /* ---------- slotje: 3 seconden vasthouden ---------- */
 function slotKnop(){
@@ -620,19 +732,20 @@ function slotKnop(){
 }
 
 /* ---------- maken ---------- */
-function maak(){
+const binnen = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
+function maak(nieuwScherm){
   try{
     const k = cur.kid;
     S.last[k.id] = S.last[k.id] || {};
     if (cur.cat==='kleurplaat') cur.svg = kleurplaat(cur.thema, k);
     else if (cur.cat==='doolhof'){
-      const r = doolhof(cur.thema, k, niveauVoorLeeftijd(k.age));
+      const r = doolhof(cur.thema, k, binnen(doolhofNiveau(k) + cur.ster - 2, 1, 6));
       cur.svg = r.svg; S.last[k.id].doolhof = r.oplossing;
     } else {
-      const niv = Math.max(1, Math.min(5, (k.level||1) + cur.ster - 2));
-      const r = rekenblad(k, cur.op, niv); cur.svg = r.svg; S.last[k.id].rekenen = r.oplossing;
+      const r = rekenblad(k, cur.op, binnen((k.level||1) + cur.ster - 2, 1, 5), cur.ster);
+      cur.svg = r.svg; S.last[k.id].rekenen = r.oplossing;
     }
-    bewaar(); SCHERM.preview();
+    bewaar(); nieuwScherm ? naar('preview') : SCHERM.preview();
   } catch(e){ console.error(e); SCHERM.fout(); }
 }
 function printSvg(svg, klaar){
@@ -646,30 +759,35 @@ function printSvg(svg, klaar){
 /* ---------- acties ---------- */
 const ACT = {
   start: () => SCHERM.start(),
-  kind: v => { cur = { kid: S.kids[+v] }; SCHERM.kies(); },
-  cat: v => { cur.cat = v; cur.pagina = 0; v==='rekenen' ? SCHERM.soort() : SCHERM.themas(); },
-  blad: v => { cur.pagina = Math.max(0, (cur.pagina||0) + (+v)); SCHERM.themas(); },
-  thema: v => { cur.thema = v; maak(); },
-  op: v => { cur.op = v; SCHERM.sterren(); },
-  ster: v => { cur.ster = +v; maak(); },
-  opnieuw: () => maak(),
+  terug: () => { const p = geschiedenis.pop(); p ? SCHERM[p]() : SCHERM.start(); },
+  kind: v => { cur = { kid: S.kids[+v] }; geschiedenis = []; SCHERM.kies(); },
+  cat: v => { cur.cat = v; cur.pagina = 0; naar(v==='rekenen' ? 'soort' : 'themas'); },
+  pag: v => { cur.pagina = Math.max(0, (cur.pagina||0) + (+v)); SCHERM[schermNaam](); },
+  thema: v => { cur.thema = v; if (cur.cat==='doolhof') naar('sterren'); else maak(true); },
+  op: v => { cur.op = v; naar('sterren'); },
+  ster: v => { cur.ster = +v; maak(true); },
+  opnieuw: () => maak(false),
   print: () => {
     if (!over(cur.kid)) return SCHERM.morgen();
-    printSvg(cur.svg, () => { telPrint(cur.kid); geluid('klaar'); SCHERM.klaar(); });
+    printSvg(cur.svg, () => SCHERM.check());
   },
+  gelukt: () => { telPrint(cur.kid); geluid('klaar'); SCHERM.klaar(); },
+  mislukt: () => SCHERM.preview(),
   cijfer: v => { if (cur.invoer.length<3) cur.invoer += v; document.getElementById('invoer').textContent = cur.invoer; },
   wis: () => { cur.invoer = cur.invoer.slice(0,-1); document.getElementById('invoer').textContent = cur.invoer; },
   controleer: () => {
-    if (+cur.invoer === cur.som) return SCHERM.ouder();
-    const el = document.getElementById('som'); SCHERM.slot(); document.getElementById('som').classList.add('schud');
+    if (+cur.invoer === cur.som){ cur.concept = null; return SCHERM.ouder(); }
+    SCHERM.slot(); document.getElementById('som').classList.add('schud');
   },
-  dier: (v, el) => { S.kids[+el.dataset.k].avatar = v; bewaar(); SCHERM.ouder(); },
+  dier: (v, el) => { cur.concept[+el.dataset.k].avatar = v; SCHERM.ouder(); },
   reset: (v, el) => { const d=S.prints[vandaag()]; if (d) d[S.kids[+el.dataset.k].id] = 0; bewaar(); SCHERM.ouder(); },
   antw: (v, el) => { const k = S.kids[+el.dataset.k]; const svg = S.last[k.id]?.[v]; if (svg) printSvg(svg); },
   test: () => printSvg(testpagina()),
-  sluit: () => {
-    if (S.kids.some(k => !k.name.trim())) { alertje('Vul voor beide kinderen een naam in.'); return; }
-    S.setup = true; bewaar(); SCHERM.start();
+  annuleer: () => { cur.concept = null; SCHERM.start(); },
+  opslaan: () => {
+    if (cur.concept.some(k => !k.name.trim())) { alertje('Vul voor elk kind een naam in.'); return; }
+    S.kids = cur.concept; cur.concept = null; S.setup = true; bewaar();
+    alertje('Opgeslagen ✓'); SCHERM.start();
   }
 };
 function alertje(tekst){
@@ -686,14 +804,15 @@ app.addEventListener('click', e => {
   ACT[el.dataset.a]?.(el.dataset.v, el);
 });
 app.addEventListener('change', e => {
-  const el = e.target.closest('[data-in]'); if (!el) return;
-  const k = S.kids[+el.dataset.k], veld = el.dataset.in;
+  const el = e.target.closest('[data-in]'); if (!el || !cur.concept) return;
+  const k = cur.concept[+el.dataset.k], veld = el.dataset.in;
   if (veld === 'name') k.name = el.value.trim();
-  if (veld === 'age'){ k.age = +el.value; k.level = niveauVoorLeeftijd(k.age); bewaar(); return SCHERM.ouder(); }
+  if (veld === 'age'){ k.age = +el.value; k.level = niveauVoorLeeftijd(k.age); k.maze = doolhofVoorLeeftijd(k.age); return SCHERM.ouder(); }
   if (veld === 'level') k.level = +el.value;
-  bewaar();
+  if (veld === 'maze') k.maze = +el.value;
+  markeer();
 });
-app.addEventListener('input', e => { const el = e.target.closest('[data-in="name"]'); if (el){ S.kids[+el.dataset.k].name = el.value.trim(); bewaar(); } });
+app.addEventListener('input', e => { const el = e.target.closest('[data-in="name"]'); if (el && cur.concept){ cur.concept[+el.dataset.k].name = el.value.trim(); markeer(); } });
 
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(()=>{});
 SCHERM.start();
