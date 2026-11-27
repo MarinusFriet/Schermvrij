@@ -1,5 +1,5 @@
 // Eenvoudige offline-cache: eerst netwerk, anders de bewaarde versie.
-const C = 'schermvrij-v3';
+const C = 'schermvrij-v4';
 self.addEventListener('install', e => { e.waitUntil(caches.open(C).then(c => c.addAll(['./', 'index.html', 'manifest.json', 'icon.svg']))); self.skipWaiting(); });
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch', e => {
